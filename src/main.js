@@ -286,7 +286,7 @@ const cameraTarget = new THREE.Vector3();
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (isPaused) return;
+  if (isPaused || !matchStarted) return;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
     event.preventDefault();
     keysDown.add(key);
@@ -303,10 +303,10 @@ window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
   if (key === 'escape') {
     event.preventDefault();
-    setPaused(!isPaused);
+    if (matchStarted) setPaused(!isPaused);
     return;
   }
-  if (isPaused) return;
+  if (isPaused || !matchStarted) return;
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
   if (key === 'l') triggerPlayerAction('grab');
@@ -419,14 +419,27 @@ const pinOverlay = document.querySelector('#pin-overlay');
 const pinTitle = document.querySelector('#pin-title');
 const pinCount = document.querySelector('#pin-count');
 const pinEscapeButton = document.querySelector('[data-pin-escape]');
+const startOverlay = document.querySelector('#start-overlay');
+const startButton = document.querySelector('[data-start-match]');
 const pauseOverlay = document.querySelector('#pause-overlay');
 const pauseButton = document.querySelector('#pause-button');
 const resumeButton = document.querySelector('[data-resume]');
 const restartButtons = document.querySelectorAll('[data-restart]');
 let isPaused = false;
+let matchStarted = false;
+
+function startMatch() {
+  if (matchStarted || resultShown) return;
+  matchStarted = true;
+  if (startOverlay) startOverlay.hidden = true;
+  if (pauseButton) pauseButton.disabled = false;
+  announceCombat('FIGHT!');
+}
+
+if (startButton) startButton.addEventListener('click', startMatch);
 
 function setPaused(paused) {
-  if (resultShown && paused) return;
+  if (!matchStarted || (resultShown && paused)) return;
   isPaused = Boolean(paused);
   if (pauseOverlay) pauseOverlay.hidden = !isPaused;
   if (pauseButton) {
@@ -618,6 +631,7 @@ function finishMatch(message) {
   announceCombat(message);
   keysDown.clear();
   playerBlocking = false;
+  if (pauseButton) pauseButton.disabled = true;
 }
 function beginAiAttack() {
   if (resultShown || titanHealth <= 0 || aiState === 'windup' || aiState === 'recover') return;
@@ -672,11 +686,19 @@ for (const button of combatButtons) {
 }
 
 if (pinEscapeButton) pinEscapeButton.addEventListener('pointerdown', (event) => { event.preventDefault(); escapeAiPin(); });
-if (pauseButton) pauseButton.addEventListener('click', () => setPaused(!isPaused));
+if (pauseButton) pauseButton.addEventListener('click', () => {
+  if (matchStarted && !resultShown) setPaused(!isPaused);
+});
 if (resumeButton) resumeButton.addEventListener('click', () => setPaused(false));
 restartButtons.forEach((button) => button.addEventListener('click', () => window.location.reload()));
 const clock = new THREE.Clock();
 function animate() {
+  if (!matchStarted) {
+    thunderMarker.position.set(thunder.position.x, thunder.position.y, thunder.position.z);
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+    return;
+  }
   if (isPaused) {
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
