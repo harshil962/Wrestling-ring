@@ -386,17 +386,20 @@ function loadCareerProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(CAREER_STORAGE_KEY) || 'null');
     if (saved && Number.isFinite(saved.level) && Number.isFinite(saved.xp)) {
+      const wins = Math.max(0, Math.floor(saved.wins || 0));
+      const losses = Math.max(0, Math.floor(saved.losses || 0));
       return {
         level: THREE.MathUtils.clamp(Math.floor(saved.level), 1, 20),
         xp: Math.max(0, Math.floor(saved.xp)),
-        wins: Math.max(0, Math.floor(saved.wins || 0)),
-        losses: Math.max(0, Math.floor(saved.losses || 0))
+        wins,
+        losses,
+        totalXp: Math.max(0, Math.floor(Number.isFinite(saved.totalXp) ? saved.totalXp : wins * 100 + losses * 35))
       };
     }
   } catch (error) {
     console.warn('Career progress could not be loaded:', error);
   }
-  return { level: 1, xp: 0, wins: 0, losses: 0 };
+  return { level: 1, xp: 0, wins: 0, losses: 0, totalXp: 0 };
 }
 const careerProgress = loadCareerProgress();
 
@@ -481,6 +484,12 @@ function updatePowerUI() {
 function xpNeededForLevel(level) {
   return 100 + (level - 1) * 50;
 }
+function getCareerRank() {
+  return careerProgress.level >= 15 ? 'ELITE RIVAL'
+    : careerProgress.level >= 10 ? 'VETERAN RIVAL'
+    : careerProgress.level >= 5 ? 'PRO RIVAL'
+    : 'ROOKIE RIVAL';
+}
 function updateCareerUI() {
   const needed = xpNeededForLevel(careerProgress.level);
   const progressPercent = careerProgress.level >= 20 ? 100 : Math.min(100, (careerProgress.xp / needed) * 100);
@@ -489,19 +498,19 @@ function updateCareerUI() {
     ? 'MAX LEVEL'
     : `${careerProgress.xp} / ${needed} XP`;
   if (careerXpFill) careerXpFill.style.width = `${progressPercent}%`;
-  if (rivalRankLabel) {
-    const rank = careerProgress.level >= 15 ? 'ELITE RIVAL'
-      : careerProgress.level >= 10 ? 'VETERAN RIVAL'
-      : careerProgress.level >= 5 ? 'PRO RIVAL'
-      : 'ROOKIE RIVAL';
-    rivalRankLabel.textContent = rank;
-  }
+  if (rivalRankLabel) rivalRankLabel.textContent = getCareerRank();
+  document.querySelectorAll('[data-career-wins]').forEach((el) => { el.textContent = careerProgress.wins; });
+  document.querySelectorAll('[data-career-losses]').forEach((el) => { el.textContent = careerProgress.losses; });
+  document.querySelectorAll('[data-career-total-xp]').forEach((el) => { el.textContent = careerProgress.totalXp.toLocaleString(); });
+  document.querySelectorAll('[data-career-rank]').forEach((el) => { el.textContent = getCareerRank(); });
+  document.querySelectorAll('[data-career-level]').forEach((el) => { el.textContent = careerProgress.level; });
 }
 function awardCareerXP(won) {
   const reward = won ? 100 : 35;
   if (won) careerProgress.wins += 1;
   else careerProgress.losses += 1;
   careerProgress.xp += reward;
+  careerProgress.totalXp += reward;
   let levelsGained = 0;
   while (careerProgress.level < 20 && careerProgress.xp >= xpNeededForLevel(careerProgress.level)) {
     careerProgress.xp -= xpNeededForLevel(careerProgress.level);
