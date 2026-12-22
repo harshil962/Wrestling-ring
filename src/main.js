@@ -192,14 +192,122 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 const thunder = createWrestler(0x1976ff, 0x102b64, -1.35, 0.7);
 const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
 
+// Player controls: Thunder is player one; Titan is controlled by a simple approach AI.
+const keysDown = new Set();
+const joystick = { active: false, pointerId: null, x: 0, z: 0 };
+const joystickBase = document.querySelector('#joystick-base');
+const joystickKnob = document.querySelector('#joystick-knob');
+const joystickRadius = 48;
+const movementSpeed = 3.15;
+const arenaLimit = 3.45;
+const playerDirection = new THREE.Vector3();
+const aiDirection = new THREE.Vector3();
+const cameraTarget = new THREE.Vector3();
+
+window.addEventListener('keydown', (event) => {
+  const key = event.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+    event.preventDefault();
+    keysDown.add(key);
+  }
+});
+window.addEventListener('keyup', (event) => keysDown.delete(event.key.toLowerCase()));
+window.addEventListener('blur', () => keysDown.clear());
+
+function updateJoystick(event) {
+  const rect = joystickBase.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const dx = event.clientX - centerX;
+  const dy = event.clientY - centerY;
+  const distance = Math.min(Math.hypot(dx, dy), joystickRadius);
+  const angle = Math.atan2(dy, dx);
+  const knobX = Math.cos(angle) * distance;
+  const knobY = Math.sin(angle) * distance;
+  joystick.x = knobX / joystickRadius;
+  joystick.z = knobY / joystickRadius;
+  joystickKnob.style.transform = `translate(${knobX}px, ${knobY}px)`;
+}
+
+if (joystickBase && joystickKnob) {
+  joystickBase.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    joystick.active = true;
+    joystick.pointerId = event.pointerId;
+    joystickBase.setPointerCapture(event.pointerId);
+    updateJoystick(event);
+  });
+  joystickBase.addEventListener('pointermove', (event) => {
+    if (joystick.active && event.pointerId === joystick.pointerId) updateJoystick(event);
+  });
+  const releaseJoystick = (event) => {
+    if (event.pointerId !== joystick.pointerId) return;
+    joystick.active = false;
+    joystick.pointerId = null;
+    joystick.x = 0;
+    joystick.z = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+  };
+  joystickBase.addEventListener('pointerup', releaseJoystick);
+  joystickBase.addEventListener('pointercancel', releaseJoystick);
+  joystickBase.addEventListener('lostpointercapture', () => {
+    joystick.active = false;
+    joystick.x = 0;
+    joystick.z = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+  });
+}
+
+function getPlayerInput() {
+  let x = joystick.active ? joystick.x : 0;
+  let z = joystick.active ? joystick.z : 0;
+  if (keysDown.has('a') || keysDown.has('arrowleft')) x -= 1;
+  if (keysDown.has('d') || keysDown.has('arrowright')) x += 1;
+  if (keysDown.has('w') || keysDown.has('arrowup')) z -= 1;
+  if (keysDown.has('s') || keysDown.has('arrowdown')) z += 1;
+  const length = Math.hypot(x, z);
+  if (length > 1) { x /= length; z /= length; }
+  return { x, z, moving: length > 0.08 };
+}
+
 const clock = new THREE.Clock();
 function animate() {
-  const elapsed = clock.getElapsedTime();
-  camera.position.x = 10 + Math.sin(elapsed * 0.12) * 0.55;
-  camera.position.z = 13 + Math.cos(elapsed * 0.12) * 0.35;
-  camera.lookAt(0, 2.0, 0);
-  thunder.rotation.y = 0.18 + Math.sin(elapsed * 0.8) * 0.035;
-  titan.rotation.y = Math.PI + 0.18 - Math.sin(elapsed * 0.8) * 0.035;
+  const delta = Math.min(clock.getDelta(), 0.04);
+  const elapsed = clock.elapsedTime;
+  const input = getPlayerInput();
+
+  if (input.moving) {
+    thunder.position.x += input.x * movementSpeed * delta;
+    thunder.position.z += input.z * movementSpeed * delta;
+  }
+  thunder.position.x = THREE.MathUtils.clamp(thunder.position.x, -arenaLimit, arenaLimit);
+  thunder.position.z = THREE.MathUtils.clamp(thunder.position.z, -arenaLimit, arenaLimit);
+
+  // Titan closes the distance but leaves room for future combat interactions.
+  aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
+  const distance = aiDirection.length();
+  if (distance > 1.65) {
+    aiDirection.normalize();
+    titan.position.addScaledVector(aiDirection, Math.min(1.35 * delta, distance - 1.65));
+  }
+
+  playerDirection.set(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z);
+  if (playerDirection.lengthSq() > 0.001) thunder.rotation.y = Math.atan2(playerDirection.x, playerDirection.z);
+  aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
+  if (aiDirection.lengthSq() > 0.001) titan.rotation.y = Math.atan2(aiDirection.x, aiDirection.z);
+
+  // Follow the action while keeping both wrestlers and most of the ring in frame.
+  cameraTarget.set(
+    (thunder.position.x + titan.position.x) * 0.5,
+    1.6,
+    (thunder.position.z + titan.position.z) * 0.5
+  );
+  const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  const followDistance = aspect < 0.72 ? 23 : aspect < 1.15 ? 18 : 15.5;
+  const desiredCamera = new THREE.Vector3(cameraTarget.x + followDistance * 0.62, followDistance * 0.58, cameraTarget.z + followDistance * 0.82);
+  camera.position.lerp(desiredCamera, 1 - Math.exp(-3.2 * delta));
+  camera.lookAt(cameraTarget);
+
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
