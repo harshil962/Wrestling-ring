@@ -9,7 +9,7 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 - Desktop movement with WASD or arrow keys
 - Mobile/tablet movement with a virtual joystick
 - Punch, kick, grab & throw, block, and dodge combat actions
-- Health bars, hit feedback, AI counterattacks, and knockout win conditions
+- Health and stamina bars, stamina costs/regeneration, hit feedback, AI counterattacks, and knockout win conditions
 - Responsive match HUD and touch action buttons
 
 ## Controls
@@ -21,6 +21,8 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 | Kick | K | KICK |
 | Grab & throw | L | GRAB & THROW |
 | Block | Hold I | Hold BLOCK |
+
+Attacks and dodges consume stamina. Holding block drains stamina; stamina recovers when you stop blocking. If stamina is empty, rest briefly before attacking again.
 | Dodge | Space | DODGE |
 
 ## Requirements
