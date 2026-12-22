@@ -269,7 +269,7 @@ window.addEventListener('keyup', (event) => {
 });
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (['j', 'k', 'i', 'l', 'u', ' '].includes(key)) event.preventDefault();
+  if (['j', 'k', 'i', 'l', 'u', 'p', ' '].includes(key)) event.preventDefault();
   if (event.repeat) return;
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
@@ -277,6 +277,7 @@ window.addEventListener('keydown', (event) => {
   if (key === 'i') triggerPlayerAction('block');
   if (key === ' ') triggerPlayerAction('dodge');
   if (key === 'u') triggerPlayerAction('special');
+  if (key === 'p') triggerPlayerAction('pin');
 });
 window.addEventListener('blur', () => keysDown.clear());
 
@@ -361,6 +362,8 @@ const maxStamina = 100;
 let powerMeter = 0;
 const maxPower = 100;
 let resultShown = false;
+let titanKnockdown = 0;
+let pinAttempt = null;
 
 const thunderHealthBar = document.querySelector('#thunder-health');
 const titanHealthBar = document.querySelector('#titan-health');
@@ -372,6 +375,9 @@ const thunderStaminaText = document.querySelector('#thunder-stamina-text');
 const thunderPowerBar = document.querySelector('#thunder-power');
 const thunderPowerText = document.querySelector('#thunder-power-text');
 const combatButtons = document.querySelectorAll('[data-combat-action]');
+const pinOverlay = document.querySelector('#pin-overlay');
+const pinTitle = document.querySelector('#pin-title');
+const pinCount = document.querySelector('#pin-count');
 
 function updateHealthUI() {
   if (thunderHealthBar) thunderHealthBar.style.width = `${thunderHealth}%`;
@@ -406,9 +412,26 @@ function spendStamina(amount) {
 function announceCombat(message) {
   if (combatMessage) combatMessage.textContent = message;
 }
+function knockTitanDown() {
+  if (titanKnockdown > 0 || titanHealth <= 0) return;
+  titanKnockdown = 4.2; aiState = 'recover'; aiStateTime = 4.2;
+  announceCombat('TITAN IS DOWN! PRESS P TO PIN');
+}
+function startPin() {
+  if (pinAttempt || resultShown || titanKnockdown <= 0) return;
+  if (thunder.position.distanceTo(titan.position) > 3.1) { announceCombat('MOVE CLOSER TO PIN'); return; }
+  pinAttempt = 3.1;
+  if (pinOverlay) pinOverlay.hidden = false;
+  if (pinTitle) pinTitle.textContent = 'THUNDER GOES FOR THE PIN!';
+  if (pinCount) pinCount.textContent = '1';
+  announceCombat('PIN ATTEMPT! HOLD YOUR ADVANTAGE');
+}
 function triggerPlayerAction(action) {
   if (resultShown) return;
-  if (action === 'block') {
+  if (action === 'pin') { if (pinAttempt) return; if (titanKnockdown <= 0) announceCombat('KNOCK TITAN DOWN BEFORE A PIN'); else startPin(); return; }
+  if (action === 'pin') {
+    button.addEventListener('pointerdown', (event) => { event.preventDefault(); triggerPlayerAction('pin'); });
+  } else if (action === 'block') {
     if (thunderStamina <= 0) { announceCombat('LOW STAMINA — REST TO RECOVER'); return; }
     playerBlocking = true;
     playerAction = 'block';
@@ -442,6 +465,7 @@ function triggerPlayerAction(action) {
     const specialDistance = thunder.position.distanceTo(titan.position);
     if (specialDistance <= 3.15) {
       titanHealth = Math.max(0, titanHealth - 32);
+      if (titanHealth > 0) knockTitanDown();
       const blastDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
       if (blastDirection.lengthSq() < 0.01) blastDirection.set(0, 0, 1);
       titan.position.addScaledVector(blastDirection, 1.15);
@@ -465,6 +489,7 @@ function triggerPlayerAction(action) {
     const grabDistance = thunder.position.distanceTo(titan.position);
     if (grabDistance <= 2.65) {
       titanHealth = Math.max(0, titanHealth - 18);
+      if (titanHealth > 0 && titanHealth <= 35) knockTitanDown();
       addPower(22);
       const throwDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
       if (throwDirection.lengthSq() < 0.01) throwDirection.set(0, 0, 1);
@@ -489,6 +514,7 @@ function triggerPlayerAction(action) {
   if (distance <= (action === 'punch' ? 2.35 : 2.65)) {
     const damage = action === 'punch' ? 9 : 14;
     titanHealth = Math.max(0, titanHealth - damage);
+    if (titanHealth > 0 && titanHealth <= 20) knockTitanDown();
     addPower(action === 'punch' ? 12 : 18);
     titan.userData.hitFlash = 0.16;
     announceCombat(action === 'punch' ? 'PUNCH CONNECTED!' : 'KICK CONNECTED!');
@@ -500,6 +526,8 @@ function triggerPlayerAction(action) {
 }
 function finishMatch(message) {
   resultShown = true;
+  pinAttempt = null;
+  if (pinOverlay) pinOverlay.hidden = true;
   announceCombat(message);
   keysDown.clear();
   playerBlocking = false;
@@ -560,6 +588,12 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.04);
   const elapsed = clock.elapsedTime;
   const input = getPlayerInput();
+  titanKnockdown = Math.max(0, titanKnockdown - delta);
+  if (pinAttempt !== null && !resultShown) {
+    pinAttempt -= delta;
+    if (pinCount) pinCount.textContent = String(Math.min(3, Math.floor((3.1 - pinAttempt) / 0.95) + 1));
+    if (pinAttempt <= 0) { pinAttempt = null; if (pinOverlay) pinOverlay.hidden = true; finishMatch('BLUE THUNDER WINS BY PINFALL!'); }
+  }
   playerAttackCooldown = Math.max(0, playerAttackCooldown - delta);
   grabCooldown = Math.max(0, grabCooldown - delta);
   if (playerBlocking) {
@@ -634,7 +668,7 @@ function animate() {
   // Titan uses a combat state machine: approach, circle, attack, defend and recover.
   aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
   const distance = aiDirection.length();
-  if (!resultShown && distance > 0.001) {
+  if (!resultShown && distance > 0.001 && titanKnockdown <= 0) {
     aiDirection.normalize();
     if (aiState === 'approach' && distance > 1.9) {
       titan.position.addScaledVector(aiDirection, Math.min(1.75 * delta, distance - 1.82));
@@ -653,6 +687,7 @@ function animate() {
   if (playerDirection.lengthSq() > 0.001) thunder.rotation.y = Math.atan2(playerDirection.x, playerDirection.z);
   const playerParts = thunder.userData.combatParts;
   const titanParts = titan.userData.combatParts;
+  titan.rotation.x = THREE.MathUtils.lerp(titan.rotation.x, titanKnockdown > 0 ? 1.35 : 0, 1 - Math.exp(-7 * delta));
   if (playerParts) {
     const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab' || playerAction === 'special';
     playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'special' ? -1.65 : playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
