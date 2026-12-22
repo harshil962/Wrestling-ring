@@ -395,6 +395,9 @@ const pinEscapeButton = document.querySelector('[data-pin-escape]');
 const startOverlay = document.querySelector('#start-overlay');
 const startButton = document.querySelector('[data-start-match]');
 const pauseOverlay = document.querySelector('#pause-overlay');
+const resultOverlay = document.querySelector('#result-overlay');
+const resultTitle = document.querySelector('#result-title');
+const resultDescription = document.querySelector('#result-description');
 const pauseButton = document.querySelector('#pause-button');
 const resumeButton = document.querySelector('[data-resume]');
 const restartButtons = document.querySelectorAll('[data-restart]');
@@ -599,10 +602,18 @@ function triggerPlayerAction(action) {
   }
 }
 function finishMatch(message) {
+  if (resultShown) return;
   resultShown = true;
   pinAttempt = null;
+  aiPinAttempt = 0;
   if (pinOverlay) pinOverlay.hidden = true;
   if (pinEscapeButton) pinEscapeButton.hidden = true;
+  if (pauseOverlay) pauseOverlay.hidden = true;
+  if (resultTitle) resultTitle.textContent = message;
+  if (resultDescription) resultDescription.textContent = message.includes('RED TITAN')
+    ? 'Red Titan takes this match. Ready to step back into the ring?'
+    : 'Blue Thunder claims the victory. The arena is yours!';
+  if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(message);
   keysDown.clear();
   playerBlocking = false;
