@@ -545,10 +545,10 @@ h1 span { color: #ff4054; }
 }
 .career-profile-heading { display:flex; justify-content:space-between; gap:10px; color:#9fb5d6; font-size:8px; font-weight:900; letter-spacing:.16em; }
 .career-profile-heading strong { color:#8dcaff; }
-.career-profile-stats, .career-result-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:11px; }
+.career-profile-stats, .career-result-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-top:11px; }
 .career-profile-stats > div, .career-result-stats > div { display:grid; gap:3px; text-align:center; }
-.career-profile-stats strong, .career-result-stats strong { color:#fff; font:900 22px 'Barlow Condensed',Impact,sans-serif; font-variant-numeric:tabular-nums; }
-.career-profile-stats span, .career-result-stats span { color:#8e9db6; font-size:7px; font-weight:800; letter-spacing:.13em; }
+.career-profile-stats strong, .career-result-stats strong { color:#fff; font:900 clamp(15px,3vw,22px) 'Barlow Condensed',Impact,sans-serif; font-variant-numeric:tabular-nums; }
+.career-profile-stats span, .career-result-stats span { color:#8e9db6; font-size:clamp(5px,1vw,7px); font-weight:800; letter-spacing:.06em; overflow-wrap:anywhere; }
 .career-profile > p { margin:10px 0 0; color:#8e9db6; font-size:8px; font-weight:800; letter-spacing:.12em; }
 .career-profile > p b { margin-left:5px; color:#8dcaff; }
 .career-result-stats { margin:0 0 18px; padding:12px 10px; border:1px solid rgba(112,167,255,.2); border-radius:10px; background:rgba(41,76,130,.14); }
