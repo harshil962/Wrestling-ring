@@ -82,6 +82,15 @@
           <h2 id="start-title">READY TO <span>FIGHT?</span></h2>
           <p>Take control of Blue Thunder. Defeat Red Titan and claim the ring.</p>
           <div class="start-controls"><span><b>WASD</b> MOVE</span><span><b>J</b> PUNCH</span><span><b>K</b> KICK</span><span><b>L</b> GRAB</span><span><b>I</b> BLOCK</span><span><b>SPACE</b> DODGE</span><span><b>U</b> SPECIAL</span><span><b>P</b> PIN</span><span><b>TOUCH</b> ON-SCREEN BUTTONS</span></div>
+          <section class="career-profile" aria-label="Career profile">
+            <div class="career-profile-heading"><span>YOUR CAREER</span><strong>LEVEL <b data-career-level>1</b></strong></div>
+            <div class="career-profile-stats">
+              <div><strong data-career-wins>0</strong><span>WINS</span></div>
+              <div><strong data-career-losses>0</strong><span>LOSSES</span></div>
+              <div><strong data-career-total-xp>0</strong><span>TOTAL XP</span></div>
+            </div>
+            <p>RANK <b data-career-rank>ROOKIE RIVAL</b></p>
+          </section>
           <button type="button" data-start-match>START MATCH</button>
         </div>
       </section>
@@ -100,6 +109,11 @@
           <p class="result-eyebrow">MATCH COMPLETE</p>
           <h2 id="result-title">BLUE THUNDER WINS!</h2>
           <p id="result-description">Blue Thunder claims the victory. The arena is yours!</p>
+          <section class="career-result-stats" aria-label="Updated career record">
+            <div><strong data-career-wins>0</strong><span>WINS</span></div>
+            <div><strong data-career-losses>0</strong><span>LOSSES</span></div>
+            <div><strong data-career-total-xp>0</strong><span>TOTAL XP</span></div>
+          </section>
           <button type="button" data-restart>REMATCH</button>
           <span>Both fighters are ready for another round.</span>
         </div>
