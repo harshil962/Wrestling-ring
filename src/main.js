@@ -438,13 +438,15 @@ function loadCareerProgress() {
         xp: Math.max(0, Math.floor(saved.xp)),
         wins,
         losses,
-        totalXp: Math.max(0, Math.floor(Number.isFinite(saved.totalXp) ? saved.totalXp : wins * 100 + losses * 35))
+        totalXp: Math.max(0, Math.floor(Number.isFinite(saved.totalXp) ? saved.totalXp : wins * 100 + losses * 35)),
+        currentStreak: Math.max(0, Math.floor(saved.currentStreak || 0)),
+        bestStreak: Math.max(0, Math.floor(saved.bestStreak || 0))
       };
     }
   } catch (error) {
     console.warn('Career progress could not be loaded:', error);
   }
-  return { level: 1, xp: 0, wins: 0, losses: 0, totalXp: 0 };
+  return { level: 1, xp: 0, wins: 0, losses: 0, totalXp: 0, currentStreak: 0, bestStreak: 0 };
 }
 const careerProgress = loadCareerProgress();
 
@@ -596,15 +598,27 @@ function updateCareerUI() {
   document.querySelectorAll('[data-career-wins]').forEach((el) => { el.textContent = careerProgress.wins; });
   document.querySelectorAll('[data-career-losses]').forEach((el) => { el.textContent = careerProgress.losses; });
   document.querySelectorAll('[data-career-total-xp]').forEach((el) => { el.textContent = careerProgress.totalXp.toLocaleString(); });
+  document.querySelectorAll('[data-career-streak]').forEach((el) => { el.textContent = careerProgress.currentStreak; });
+  document.querySelectorAll('[data-career-best-streak]').forEach((el) => { el.textContent = careerProgress.bestStreak; });
   document.querySelectorAll('[data-career-rank]').forEach((el) => { el.textContent = getCareerRank(); });
   document.querySelectorAll('[data-career-level]').forEach((el) => { el.textContent = careerProgress.level; });
   updateOpponentSelectionUI();
   updateArenaSelectionUI();
 }
 function awardCareerXP(won) {
-  const reward = won ? 100 : 35;
-  if (won) careerProgress.wins += 1;
-  else careerProgress.losses += 1;
+  let reward = won ? 100 : 35;
+  let streakBonus = 0;
+  if (won) {
+    careerProgress.wins += 1;
+    careerProgress.currentStreak += 1;
+    careerProgress.bestStreak = Math.max(careerProgress.bestStreak, careerProgress.currentStreak);
+    if (careerProgress.currentStreak === 3) streakBonus = 50;
+    else if (careerProgress.currentStreak === 5) streakBonus = 100;
+  } else {
+    careerProgress.losses += 1;
+    careerProgress.currentStreak = 0;
+  }
+  reward += streakBonus;
   careerProgress.xp += reward;
   careerProgress.totalXp += reward;
   let levelsGained = 0;
@@ -620,7 +634,7 @@ function awardCareerXP(won) {
     console.warn('Career progress could not be saved:', error);
   }
   updateCareerUI();
-  return { reward, levelsGained };
+  return { reward, levelsGained, streakBonus, currentStreak: careerProgress.currentStreak, bestStreak: careerProgress.bestStreak };
 }
 function addPower(amount) {
   powerMeter = Math.min(maxPower, powerMeter + amount);
@@ -825,8 +839,11 @@ function finishMatch(message) {
   const levelText = careerReward.levelsGained > 0
     ? ` LEVEL UP! You are now level ${careerProgress.level}.`
     : '';
+  const streakText = playerWon && careerReward.currentStreak >= 3
+    ? ` ${careerReward.currentStreak}-WIN STREAK! +${careerReward.streakBonus} BONUS XP.`
+    : !playerWon && careerReward.bestStreak > 0 ? ` Best streak: ${careerReward.bestStreak}.` : '';
   if (resultDescription) resultDescription.textContent =
-    `${outcomeText} +${careerReward.reward} XP earned.${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
+    `${outcomeText} +${careerReward.reward} XP earned.${streakText}${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
   if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(message);
   keysDown.clear();
