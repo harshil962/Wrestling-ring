@@ -233,3 +233,78 @@ h1 span { color: #ff4054; }
 
 /* Gameplay clarity: remove the dark landing-page vignette so the blue player on the left stays visible. */
 .vignette { display: none; }
+
+
+/* Accessible pause controls and match overlay */
+.pause-button {
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 7px;
+  padding: 9px 13px;
+  color: #fff;
+  background: rgba(8,12,22,.72);
+  font: 800 9px Inter,system-ui,sans-serif;
+  letter-spacing: .14em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pause-button:active { transform: scale(.97); }
+.pause-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3,6,13,.78);
+  backdrop-filter: blur(10px);
+}
+.pause-overlay[hidden] { display: none; }
+.pause-panel {
+  width: min(360px, 100%);
+  padding: 30px 24px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(24,34,55,.98), rgba(8,13,25,.98));
+  box-shadow: 0 24px 80px rgba(0,0,0,.5);
+  text-align: center;
+}
+.pause-eyebrow {
+  margin: 0 0 8px;
+  color: #ff6572;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .22em;
+}
+.pause-panel h2 {
+  margin: 0;
+  color: #fff;
+  font: 900 48px/.95 'Barlow Condensed',Impact,sans-serif;
+}
+.pause-panel p:not(.pause-eyebrow) {
+  margin: 12px 0 22px;
+  color: #b9c4d8;
+  font-size: 12px;
+}
+.pause-panel button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 9px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px;
+  color: #fff;
+  background: #e63850;
+  font: 800 10px Inter,system-ui,sans-serif;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+.pause-panel button[data-restart] { background: rgba(255,255,255,.08); }
+.pause-panel span {
+  display: block;
+  margin-top: 16px;
+  color: #8794aa;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+@media (max-width: 640px) {
+  .pause-button { padding: 8px 10px; font-size: 8px; }
+}
