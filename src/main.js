@@ -226,7 +226,7 @@ window.addEventListener('keydown', (event) => {
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
   if (key === 'l') triggerPlayerAction('grab');
-  if (key === 'i') { playerBlocking = true; playerAction = 'block'; announceCombat('BLOCKING'); }
+  if (key === 'i') triggerPlayerAction('block');
   if (key === ' ') triggerPlayerAction('dodge');
 });
 window.addEventListener('blur', () => keysDown.clear());
