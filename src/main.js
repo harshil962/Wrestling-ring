@@ -154,6 +154,34 @@ for (let row = 0; row < 5; row++) {
   }
 }
 
+const ARENAS = [
+  { id:'training-hall', name:'TRAINING HALL', unlockWins:0, background:0x080c16, floor:0x111827, mat:0x252f49, apron:0x111827, corner:0xff344f, rope:0xe8edf7, center:0x53617e, crowd:[0x35435f,0x8b3448,0x315c78,0x9a8052], light:0xffffff, description:'Your starting arena.' },
+  { id:'neon-dome', name:'NEON DOME', unlockWins:1, background:0x09051b, floor:0x17102b, mat:0x202b55, apron:0x17102b, corner:0x26e6df, rope:0x9cecff, center:0x27e8e0, crowd:[0x263e75,0x6b2b91,0x176d78,0x9a3d76], light:0x8abfff, description:'A glowing arena unlocked after your first win.' },
+  { id:'desert-colosseum', name:'DESERT COLOSSEUM', unlockWins:3, background:0x21140d, floor:0x382419, mat:0x70502e, apron:0x392619, corner:0xe3a34d, rope:0xf2d4a0, center:0xd5a05b, crowd:[0x795236,0x9b6d42,0x4c4936,0xb28a55], light:0xffd09a, description:'A sunlit colosseum for rising contenders.' },
+  { id:'championship-stadium', name:'CHAMPIONSHIP STADIUM', unlockWins:5, background:0x071624, floor:0x102b3c, mat:0x17445a, apron:0x0b2638, corner:0xf0c44d, rope:0xf4f1df, center:0xf0c44d, crowd:[0x24506b,0x8a6732,0x315f52,0x344b79], light:0xffe3a1, description:'The grand stage for champions.' }
+];
+let selectedArenaId='training-hall';
+try {
+  const savedArena=localStorage.getItem('wrestlingArenaStage');
+  const wins=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null')?.wins||0;
+  if(ARENAS.some((arena)=>arena.id===savedArena&&wins>=arena.unlockWins)) selectedArenaId=savedArena;
+} catch {}
+let selectedArena=ARENAS.find((arena)=>arena.id===selectedArenaId)||ARENAS[0];
+function applyArenaTheme(arena) {
+  selectedArena=arena;
+  scene.background.setHex(arena.background);
+  scene.fog.color.setHex(arena.background);
+  floor.material.color.setHex(arena.floor);
+  mat.color.setHex(arena.mat);
+  apronMat.color.setHex(arena.apron);
+  redMat.color.setHex(arena.corner);
+  ropeMat.color.setHex(arena.rope);
+  centerMark.material.color.setHex(arena.center);
+  crowdMaterials.forEach((material,index)=>material.color.setHex(arena.crowd[index]));
+  keyLight.color.setHex(arena.light);
+}
+applyArenaTheme(selectedArena);
+
 function createWrestler(primaryColor, secondaryColor, x, z) {
   const group = new THREE.Group();
   const primary = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.58, metalness: 0.04 });
@@ -533,6 +561,29 @@ function chooseOpponent(opponentId) {
   updateOpponentSelectionUI();
   announceCombat(`${opponent.name} SELECTED`);
 }
+function updateArenaSelectionUI() {
+  document.querySelectorAll('[data-arena]').forEach((button) => {
+    const arena=ARENAS.find((item)=>item.id===button.dataset.arena);
+    if(!arena) return;
+    const unlocked=careerProgress.wins>=arena.unlockWins;
+    button.disabled=!unlocked;
+    button.classList.toggle('is-selected',arena.id===selectedArena.id);
+    button.classList.toggle('is-locked',!unlocked);
+    const status=button.querySelector('[data-arena-status]');
+    if(status) status.textContent=unlocked?(arena.id===selectedArena.id?'SELECTED':'UNLOCKED'):`LOCKED · ${arena.unlockWins} WINS`;
+  });
+  const arenaName=document.querySelector('[data-current-arena]');
+  if(arenaName) arenaName.textContent=selectedArena.name;
+}
+function chooseArena(arenaId) {
+  const arena=ARENAS.find((item)=>item.id===arenaId);
+  if(!arena||careerProgress.wins<arena.unlockWins||matchStarted) return;
+  try { localStorage.setItem('wrestlingArenaStage',arena.id); }
+  catch(error) { console.warn('Arena selection could not be saved:',error); }
+  applyArenaTheme(arena);
+  updateArenaSelectionUI();
+  announceCombat(`${arena.name} SELECTED`);
+}
 function updateCareerUI() {
   const needed = xpNeededForLevel(careerProgress.level);
   const progressPercent = careerProgress.level >= 20 ? 100 : Math.min(100, (careerProgress.xp / needed) * 100);
@@ -548,6 +599,7 @@ function updateCareerUI() {
   document.querySelectorAll('[data-career-rank]').forEach((el) => { el.textContent = getCareerRank(); });
   document.querySelectorAll('[data-career-level]').forEach((el) => { el.textContent = careerProgress.level; });
   updateOpponentSelectionUI();
+  updateArenaSelectionUI();
 }
 function awardCareerXP(won) {
   const reward = won ? 100 : 35;
@@ -764,15 +816,17 @@ function finishMatch(message) {
   if (pauseOverlay) pauseOverlay.hidden = true;
   if (resultTitle) resultTitle.textContent = message;
   const playerWon = message.includes('BLUE THUNDER WINS');
+  const winsBeforeMatch = careerProgress.wins;
   const careerReward = awardCareerXP(playerWon);
+  const newlyUnlockedArena = playerWon ? ARENAS.find((arena) => arena.unlockWins > winsBeforeMatch && arena.unlockWins <= careerProgress.wins) : null;
   const outcomeText = playerWon
     ? 'Blue Thunder claims the victory. The arena is yours!'
-    : 'Red Titan takes this match. Step back into the ring and keep training.';
+    : `${selectedOpponent.name} takes this match. Step back into the ring and keep training.`;
   const levelText = careerReward.levelsGained > 0
     ? ` LEVEL UP! You are now level ${careerProgress.level}.`
     : '';
   if (resultDescription) resultDescription.textContent =
-    `${outcomeText} +${careerReward.reward} XP earned.${levelText}`;
+    `${outcomeText} +${careerReward.reward} XP earned.${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
   if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(message);
   keysDown.clear();
@@ -822,6 +876,7 @@ updateStaminaUI();
 updatePowerUI();
 updateCareerUI();
 document.querySelectorAll('[data-opponent]').forEach((button) => button.addEventListener('click', () => chooseOpponent(button.dataset.opponent)));
+document.querySelectorAll('[data-arena]').forEach((button) => button.addEventListener('click', () => chooseArena(button.dataset.arena)));
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
