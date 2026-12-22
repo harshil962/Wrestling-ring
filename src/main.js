@@ -300,6 +300,12 @@ window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (['j', 'k', 'i', 'l', 'u', 'p', ' '].includes(key)) event.preventDefault();
   if (event.repeat) return;
+  if (key === 'escape') {
+    event.preventDefault();
+    setPaused(!isPaused);
+    return;
+  }
+  if (isPaused) return;
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
   if (key === 'l') triggerPlayerAction('grab');
@@ -412,6 +418,22 @@ const pinOverlay = document.querySelector('#pin-overlay');
 const pinTitle = document.querySelector('#pin-title');
 const pinCount = document.querySelector('#pin-count');
 const pinEscapeButton = document.querySelector('[data-pin-escape]');
+const pauseOverlay = document.querySelector('#pause-overlay');
+const pauseButton = document.querySelector('#pause-button');
+const resumeButton = document.querySelector('[data-resume]');
+const restartButtons = document.querySelectorAll('[data-restart]');
+let isPaused = false;
+
+function setPaused(paused) {
+  if (resultShown && paused) return;
+  isPaused = Boolean(paused);
+  if (pauseOverlay) pauseOverlay.hidden = !isPaused;
+  if (pauseButton) {
+    pauseButton.textContent = isPaused ? 'RESUME' : 'PAUSE';
+    pauseButton.setAttribute('aria-label', isPaused ? 'Resume match' : 'Pause match');
+  }
+  if (isPaused) keysDown.clear();
+}
 
 function updateHealthUI() {
   if (thunderHealthBar) thunderHealthBar.style.width = `${thunderHealth}%`;
@@ -642,8 +664,16 @@ for (const button of combatButtons) {
 }
 
 if (pinEscapeButton) pinEscapeButton.addEventListener('pointerdown', (event) => { event.preventDefault(); escapeAiPin(); });
+if (pauseButton) pauseButton.addEventListener('click', () => setPaused(!isPaused));
+if (resumeButton) resumeButton.addEventListener('click', () => setPaused(false));
+restartButtons.forEach((button) => button.addEventListener('click', () => window.location.reload()));
 const clock = new THREE.Clock();
 function animate() {
+  if (isPaused) {
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+    return;
+  }
   const delta = Math.min(clock.getDelta(), 0.04);
   const elapsed = clock.elapsedTime;
   const input = getPlayerInput();
