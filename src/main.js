@@ -356,7 +356,7 @@ let playerAction = '';
 let aiAttackCooldown = 1.15;
 let aiState = 'approach';
 let aiStateTime = 0;
-let aiDecisionTime = 0.5;
+let aiDecisionTime = 0.18;
 let aiAttackType = '';
 let aiStrafeDirection = 1;
 let titanStamina = 100;
@@ -490,6 +490,18 @@ function escapeAiPin() {
     aiState = 'recover'; aiStateTime = 0.8;
   }
 }
+function titanDefendedAttack() {
+  if (titanBlocking) {
+    announceCombat('TITAN BLOCKED YOUR ATTACK');
+    return true;
+  }
+  if (titanDodgeTime > 0) {
+    announceCombat('TITAN DODGED YOUR ATTACK');
+    return true;
+  }
+  return false;
+}
+
 function startPin() {
   if (pinAttempt || resultShown || titanKnockdown <= 0) return;
   if (thunder.position.distanceTo(titan.position) > 3.1) { announceCombat('MOVE CLOSER TO PIN'); return; }
@@ -541,6 +553,7 @@ function triggerPlayerAction(action) {
     playerActionTime = 0.62;
     const specialDistance = thunder.position.distanceTo(titan.position);
     if (specialDistance <= 3.15) {
+      if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 32);
       if (titanHealth > 0) knockTitanDown();
       const blastDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
@@ -565,6 +578,7 @@ function triggerPlayerAction(action) {
     playerActionTime = 0.38;
     const grabDistance = thunder.position.distanceTo(titan.position);
     if (grabDistance <= 2.65) {
+      if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 18);
       if (titanHealth > 0 && titanHealth <= 35) knockTitanDown();
       addPower(22);
@@ -589,6 +603,7 @@ function triggerPlayerAction(action) {
   playerActionTime = 0.22;
   const distance = thunder.position.distanceTo(titan.position);
   if (distance <= (action === 'punch' ? 2.35 : 2.65)) {
+    if (titanDefendedAttack()) return;
     const damage = action === 'punch' ? 9 : 14;
     titanHealth = Math.max(0, titanHealth - damage);
     if (titanHealth > 0 && titanHealth <= 20) knockTitanDown();
@@ -749,7 +764,7 @@ function animate() {
     }
   }
   if (aiDecisionTime <= 0 && !resultShown && aiState !== 'windup' && aiState !== 'recover') {
-    aiDecisionTime = 0.35 + Math.random() * 0.45;
+    aiDecisionTime = 0.16 + Math.random() * 0.12;
     const distanceToPlayer = thunder.position.distanceTo(titan.position);
     const playerThreatening = ['punch', 'kick', 'grab', 'special'].includes(playerAction) && distanceToPlayer < 2.7;
     if (playerThreatening && Math.random() < 0.22 && titanStamina >= 10) {
