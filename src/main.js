@@ -221,10 +221,11 @@ window.addEventListener('keyup', (event) => {
 });
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (['j', 'k', 'i', ' '].includes(key)) event.preventDefault();
+  if (['j', 'k', 'i', 'l', ' '].includes(key)) event.preventDefault();
   if (event.repeat) return;
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
+  if (key === 'l') triggerPlayerAction('grab');
   if (key === 'i') { playerBlocking = true; playerAction = 'block'; announceCombat('BLOCKING'); }
   if (key === ' ') triggerPlayerAction('dodge');
 });
@@ -297,6 +298,7 @@ let playerActionTime = 0;
 let playerAction = '';
 let aiAttackCooldown = 1.8;
 let playerAttackCooldown = 0;
+let grabCooldown = 0;
 let resultShown = false;
 
 const thunderHealthBar = document.querySelector('#thunder-health');
@@ -335,6 +337,28 @@ function triggerPlayerAction(action) {
     thunder.position.x = THREE.MathUtils.clamp(thunder.position.x, -arenaLimit, arenaLimit);
     thunder.position.z = THREE.MathUtils.clamp(thunder.position.z, -arenaLimit, arenaLimit);
     announceCombat('DODGE!');
+    return;
+  }
+  if (action === 'grab') {
+    if (grabCooldown > 0) return;
+    grabCooldown = 1.25;
+    playerAction = 'grab';
+    playerActionTime = 0.38;
+    const grabDistance = thunder.position.distanceTo(titan.position);
+    if (grabDistance <= 2.65) {
+      titanHealth = Math.max(0, titanHealth - 18);
+      const throwDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
+      if (throwDirection.lengthSq() < 0.01) throwDirection.set(0, 0, 1);
+      titan.position.addScaledVector(throwDirection, 0.72);
+      titan.position.x = THREE.MathUtils.clamp(titan.position.x, -arenaLimit, arenaLimit);
+      titan.position.z = THREE.MathUtils.clamp(titan.position.z, -arenaLimit, arenaLimit);
+      titan.userData.hitFlash = 0.22;
+      announceCombat('GRAB & THROW! -18 HP');
+      updateHealthUI();
+      if (titanHealth <= 0) finishMatch('BLUE THUNDER WINS!');
+    } else {
+      announceCombat('TOO FAR — MOVE CLOSER');
+    }
     return;
   }
   if (!['punch', 'kick'].includes(action) || playerAttackCooldown > 0) return;
@@ -398,6 +422,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
   const input = getPlayerInput();
   playerAttackCooldown = Math.max(0, playerAttackCooldown - delta);
+  grabCooldown = Math.max(0, grabCooldown - delta);
   playerActionTime = Math.max(0, playerActionTime - delta);
   playerDodgeTime = Math.max(0, playerDodgeTime - delta);
   if (playerActionTime <= 0 && playerAction !== 'block') playerAction = '';
@@ -427,9 +452,9 @@ function animate() {
   const playerParts = thunder.userData.combatParts;
   const titanParts = titan.userData.combatParts;
   if (playerParts) {
-    const activeAttack = playerAction === 'punch' || playerAction === 'kick';
-    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? -1.0 : (playerBlocking ? -0.75 : 0);
-    playerParts.arms[1].rotation.x = playerBlocking ? -0.75 : 0;
+    const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab';
+    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
+    playerParts.arms[1].rotation.x = playerAction === 'grab' && playerActionTime > 0 ? -1.25 : (playerBlocking ? -0.75 : 0);
     playerParts.torso.rotation.x = playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : 0;
   }
   if (titanParts && titan.userData.hitFlash > 0) {
