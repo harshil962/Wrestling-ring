@@ -680,7 +680,6 @@ restartButtons.forEach((button) => button.addEventListener('click', () => window
 const clock = new THREE.Clock();
 function animate() {
   if (!matchStarted) {
-    thunderMarker.position.set(thunder.position.x, thunder.position.y, thunder.position.z);
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
     return;
@@ -856,8 +855,6 @@ function animate() {
   camera.position.lerp(desiredCamera, 1 - Math.exp(-3.2 * delta));
   camera.lookAt(cameraTarget);
 
-  // Keep the beacon at Thunder's actual world position, outside his model hierarchy.
-  thunderMarker.position.set(thunder.position.x, thunder.position.y, thunder.position.z);
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
