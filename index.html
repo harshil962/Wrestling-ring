@@ -33,20 +33,33 @@
         </div>
         <span class="touch-label">MOVE</span>
       </div>
-      <section class="match-hud" aria-label="Match health">
-        <div class="fighter-status blue-status">
-          <div class="fighter-name">BLUE THUNDER <span id="thunder-health-text">100 HP</span></div>
-          <div class="health-track"><div id="thunder-health" class="health-fill blue-fill"></div></div>
-          <div class="stamina-track"><div id="thunder-stamina" class="stamina-fill"></div></div>
-          <div id="thunder-stamina-text" class="stamina-label">100 STAMINA</div>
-          <div class="power-track"><div id="thunder-power" class="power-fill"></div></div>
-          <div id="thunder-power-text" class="power-label">POWER 0%</div>
-        </div>
-        <div class="versus">VS</div>
-        <div class="fighter-status red-status">
-          <div class="fighter-name">RED TITAN <span id="titan-health-text">100 HP</span></div>
-          <div class="health-track"><div id="titan-health" class="health-fill red-fill"></div></div>
-        </div>
+      <section class="match-hud" aria-label="Wrestler status">
+        <article class="fighter-card blue-status">
+          <div class="fighter-avatar blue-avatar" aria-hidden="true">BT</div>
+          <div class="fighter-data">
+            <div class="fighter-topline"><span class="fighter-side">PLAYER 1 · YOU</span><span class="fighter-hp" id="thunder-health-text">100 HP</span></div>
+            <div class="fighter-name">BLUE THUNDER</div>
+            <div class="meter-label"><span>HEALTH</span><span>100%</span></div>
+            <div class="health-track"><div id="thunder-health" class="health-fill blue-fill"></div></div>
+            <div class="meter-label stamina-caption"><span>STAMINA</span><span id="thunder-stamina-text">100%</span></div>
+            <div class="stamina-track"><div id="thunder-stamina" class="stamina-fill"></div></div>
+            <div class="power-track"><div id="thunder-power" class="power-fill"></div></div>
+            <div id="thunder-power-text" class="power-label">SPECIAL POWER · 0%</div>
+          </div>
+        </article>
+        <div class="versus"><span>VS</span></div>
+        <article class="fighter-card red-status">
+          <div class="fighter-data">
+            <div class="fighter-topline"><span class="fighter-side">CPU · RIVAL</span><span class="fighter-hp" id="titan-health-text">100 HP</span></div>
+            <div class="fighter-name">RED TITAN</div>
+            <div class="meter-label"><span>HEALTH</span><span>100%</span></div>
+            <div class="health-track"><div id="titan-health" class="health-fill red-fill"></div></div>
+            <div class="meter-label stamina-caption"><span>STAMINA</span><span id="titan-stamina-text">100%</span></div>
+            <div class="stamina-track"><div id="titan-stamina" class="stamina-fill red-stamina-fill"></div></div>
+            <div class="rival-status">AI OPPONENT <span>● ACTIVE</span></div>
+          </div>
+          <div class="fighter-avatar red-avatar" aria-hidden="true">RT</div>
+        </article>
       </section>
       <div id="combat-message" class="combat-message" aria-live="polite">GET READY TO FIGHT</div>
       <div class="combat-actions" aria-label="Combat actions">
