@@ -17,7 +17,7 @@
           <span>WRESTLING <b>ARENA</b></span>
         </a>
         <div class="live-indicator"><span></span> ARENA ONLINE</div>
-        <button id="pause-button" class="pause-button" type="button" aria-label="Pause match">PAUSE</button>
+        <button id="pause-button" class="pause-button" type="button" aria-label="Pause match" disabled>PAUSE</button>
       </header>
       <section class="intro" aria-label="Game introduction">
         <p class="eyebrow">THE CROWD IS WAITING</p>
@@ -59,6 +59,15 @@
         <button type="button" data-combat-action="pin"><b>PIN</b><span>P</span></button>
       </div>
       <section id="pin-overlay" class="pin-overlay" aria-live="assertive" hidden><h2 id="pin-title">PIN ATTEMPT!</h2><strong id="pin-count">1</strong><button type="button" data-pin-escape hidden>BREAK THE PIN · TAP!</button></section>
+      <section id="start-overlay" class="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <div class="start-panel">
+          <p class="start-eyebrow">THE ARENA IS READY</p>
+          <h2 id="start-title">READY TO <span>FIGHT?</span></h2>
+          <p>Take control of Blue Thunder. Defeat Red Titan and claim the ring.</p>
+          <div class="start-controls"><span><b>WASD</b> MOVE</span><span><b>J / K</b> ATTACK</span><span><b>I</b> BLOCK</span></div>
+          <button type="button" data-start-match>START MATCH</button>
+        </div>
+      </section>
       <section id="pause-overlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
         <div class="pause-panel">
           <p class="pause-eyebrow">MATCH INTERRUPTED</p>
