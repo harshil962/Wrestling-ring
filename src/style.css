@@ -308,3 +308,80 @@ h1 span { color: #ff4054; }
 @media (max-width: 640px) {
   .pause-button { padding: 8px 10px; font-size: 8px; }
 }
+
+
+/* Match start gate: keep the fighters at full health until the player starts. */
+.start-overlay {
+  position: absolute;
+  z-index: 19;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 6, 13, .58);
+  backdrop-filter: blur(5px);
+}
+.start-overlay[hidden] { display: none; }
+.start-panel {
+  width: min(440px, 100%);
+  padding: 30px 26px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(24,34,55,.97), rgba(8,13,25,.97));
+  box-shadow: 0 24px 80px rgba(0,0,0,.5);
+  text-align: center;
+}
+.start-eyebrow {
+  margin: 0 0 10px;
+  color: #62e6a5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .22em;
+}
+.start-panel h2 {
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(34px, 8vw, 48px)/1 'Barlow Condensed', Impact, sans-serif;
+}
+.start-panel h2 span { color: #ff4054; }
+.start-panel > p:not(.start-eyebrow) {
+  max-width: 330px;
+  margin: 14px auto 20px;
+  color: #b9c4d8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.start-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.start-controls span {
+  padding: 7px 9px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 6px;
+  color: #b9c4d8;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+.start-controls b { color: #fff; }
+.start-panel button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #e63850;
+  font: 900 11px Inter, system-ui, sans-serif;
+  letter-spacing: .16em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.start-panel button:active { transform: scale(.98); }
+.pause-button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 420px) {
+  .start-panel { padding: 24px 18px; }
+  .start-controls { gap: 6px; }
+}
