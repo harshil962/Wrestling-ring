@@ -8,10 +8,11 @@
   text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
-html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { min-width: 320px; }
-#app { position: relative; isolation: isolate; background: #080c16; }
-#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+html, body, #app { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; }
+html { background: #080c16; }
+body { min-width: 320px; min-height: 100dvh; overscroll-behavior: none; }
+#app { position: relative; isolation: isolate; width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; background: #080c16; }
+#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .vignette {
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(5,8,16,.88) 0%, rgba(5,8,16,.54) 38%, rgba(5,8,16,.05) 75%),
@@ -20,7 +21,7 @@ body { min-width: 320px; }
 .topbar {
   position: absolute; z-index: 2; top: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 28px clamp(20px, 5vw, 76px);
+  padding: max(20px, env(safe-area-inset-top)) clamp(20px, 5vw, 76px) 20px;
 }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-size: 12px; letter-spacing: .19em; font-weight: 700; }
 .brand b { color: #ff3e50; }
@@ -41,13 +42,13 @@ h1 span { color: #ff4054; }
 .subtitle { margin: 24px 0 25px; color: #c0c6d2; font-size: clamp(12px, 1.2vw, 15px); line-height: 1.7; }
 .status-pill { display: inline-flex; align-items: center; padding: 10px 13px; border: 1px solid rgba(255,255,255,.18); background: rgba(8,12,22,.48); color: #e0e4ec; font-size: 9px; letter-spacing: .16em; font-weight: 700; backdrop-filter: blur(8px); }
 .status-pill span { width: 6px; height: 6px; background: #ffb84d; box-shadow: 0 0 10px #ffb84d; }
-.bottom-hint { position: absolute; z-index: 2; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 15px; color: rgba(225,231,241,.55); font-size: 8px; letter-spacing: .24em; white-space: nowrap; }
+.bottom-hint { position: absolute; z-index: 2; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 15px; color: rgba(225,231,241,.55); font-size: 8px; letter-spacing: .24em; white-space: nowrap; }
 .hint-line { width: 34px; height: 1px; background: rgba(255,255,255,.25); }
 .loading { position: absolute; z-index: 3; right: 24px; bottom: 24px; color: #d9deea; font-size: 9px; letter-spacing: .14em; transition: opacity .4s; }
 .loading span { color: #ff4054; }
 .loading.hidden { opacity: 0; }
 @media (max-width: 640px) {
-  .topbar { padding: 18px 18px; }
+  .topbar { padding: max(14px, env(safe-area-inset-top)) 18px 14px; }
   .live-indicator { font-size: 8px; }
   .intro { top: 54%; left: 22px; width: calc(100% - 44px); }
   h1 { font-size: clamp(58px, 16vw, 88px); }
@@ -55,4 +56,27 @@ h1 span { color: #ff4054; }
   .vignette { background: linear-gradient(90deg, rgba(5,8,16,.78), rgba(5,8,16,.2)), linear-gradient(0deg, rgba(5,8,16,.72), transparent 55%); }
   .bottom-hint { bottom: 18px; font-size: 7px; gap: 8px; }
   .hint-line { width: 18px; }
+}
+
+/* Tablet layouts: preserve readable UI without hiding the ring. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .topbar { padding: 22px 28px; }
+  .intro { left: 6vw; width: min(460px, 58vw); }
+  h1 { font-size: clamp(64px, 9vw, 96px); }
+  .subtitle { max-width: 340px; }
+}
+
+/* Short landscape screens, including phones held sideways. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 8px; }
+  .intro { top: 53%; left: 5vw; width: min(430px, 52vw); }
+  .eyebrow { margin-bottom: 8px; font-size: 9px; }
+  h1 { font-size: clamp(42px, 8vw, 72px); }
+  .subtitle { margin: 12px 0; font-size: 11px; }
+  .status-pill { padding: 7px 10px; }
+  .bottom-hint { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
 }
