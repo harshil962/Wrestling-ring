@@ -242,6 +242,16 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 }
 const thunder = createWrestler(0x168bff, 0x092f78, -0.95, 0.45);
 const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
+// Temporary diagnostic marker: confirms Blue Thunder's world position and visibility.
+const thunderMarker = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 16, 12),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff, depthTest: false })
+);
+thunderMarker.position.set(0, 3.75, 0);
+thunderMarker.renderOrder = 999;
+thunderMarker.frustumCulled = false;
+thunder.add(thunderMarker);
+
 
 // Keep the player character explicitly renderable. This also prevents Three.js
 // frustum culling from hiding individual body parts during camera follow.
