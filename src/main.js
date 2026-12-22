@@ -170,11 +170,13 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.16, 12), secondary);
   belt.position.y = 1.27;
   group.add(belt);
+  const arms = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.58, 4, 8), skin);
     arm.position.set(side * 0.62, 1.86, 0);
     arm.rotation.z = side * -0.22;
     arm.castShadow = true;
+    arms.push(arm);
     group.add(arm);
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.58, 4, 8), secondary);
     leg.position.set(side * 0.23, 0.55, 0);
@@ -186,6 +188,7 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
   }
   group.position.set(x, 0.66, z);
   group.lookAt(0, 0.66, 0);
+  group.userData.combatParts = { torso, arms, primaryMaterial: primary };
   scene.add(group);
   return group;
 }
@@ -211,7 +214,20 @@ window.addEventListener('keydown', (event) => {
     keysDown.add(key);
   }
 });
-window.addEventListener('keyup', (event) => keysDown.delete(event.key.toLowerCase()));
+window.addEventListener('keyup', (event) => {
+  const key = event.key.toLowerCase();
+  keysDown.delete(key);
+  if (key === 'i') { playerBlocking = false; if (playerAction === 'block') playerAction = ''; }
+});
+window.addEventListener('keydown', (event) => {
+  const key = event.key.toLowerCase();
+  if (['j', 'k', 'i', ' '].includes(key)) event.preventDefault();
+  if (event.repeat) return;
+  if (key === 'j') triggerPlayerAction('punch');
+  if (key === 'k') triggerPlayerAction('kick');
+  if (key === 'i') { playerBlocking = true; playerAction = 'block'; announceCombat('BLOCKING'); }
+  if (key === ' ') triggerPlayerAction('dodge');
+});
 window.addEventListener('blur', () => keysDown.clear());
 
 function updateJoystick(event) {
@@ -270,13 +286,128 @@ function getPlayerInput() {
   return { x, z, moving: length > 0.08 };
 }
 
+
+// Combat prototype: quick attacks, blocking, dodging, health and a basic Titan counterattack.
+const playerHealth = 100;
+let thunderHealth = playerHealth;
+let titanHealth = playerHealth;
+let playerBlocking = false;
+let playerDodgeTime = 0;
+let playerActionTime = 0;
+let playerAction = '';
+let aiAttackCooldown = 1.8;
+let playerAttackCooldown = 0;
+let resultShown = false;
+
+const thunderHealthBar = document.querySelector('#thunder-health');
+const titanHealthBar = document.querySelector('#titan-health');
+const thunderHealthText = document.querySelector('#thunder-health-text');
+const titanHealthText = document.querySelector('#titan-health-text');
+const combatMessage = document.querySelector('#combat-message');
+const combatButtons = document.querySelectorAll('[data-combat-action]');
+
+function updateHealthUI() {
+  if (thunderHealthBar) thunderHealthBar.style.width = `${thunderHealth}%`;
+  if (titanHealthBar) titanHealthBar.style.width = `${titanHealth}%`;
+  if (thunderHealthText) thunderHealthText.textContent = `${thunderHealth} HP`;
+  if (titanHealthText) titanHealthText.textContent = `${titanHealth} HP`;
+}
+function announceCombat(message) {
+  if (combatMessage) combatMessage.textContent = message;
+}
+function triggerPlayerAction(action) {
+  if (resultShown) return;
+  if (action === 'block') {
+    playerBlocking = true;
+    playerAction = 'block';
+    playerActionTime = 0.18;
+    announceCombat('BLOCKING');
+    return;
+  }
+  if (action === 'dodge') {
+    if (playerDodgeTime > 0 || playerAttackCooldown > 0) return;
+    playerDodgeTime = 0.42;
+    playerAction = 'dodge';
+    playerActionTime = 0.42;
+    const away = new THREE.Vector3(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z).normalize();
+    if (away.lengthSq() < 0.01) away.set(0, 0, 1);
+    thunder.position.addScaledVector(away, 1.05);
+    thunder.position.x = THREE.MathUtils.clamp(thunder.position.x, -arenaLimit, arenaLimit);
+    thunder.position.z = THREE.MathUtils.clamp(thunder.position.z, -arenaLimit, arenaLimit);
+    announceCombat('DODGE!');
+    return;
+  }
+  if (!['punch', 'kick'].includes(action) || playerAttackCooldown > 0) return;
+  playerAttackCooldown = action === 'punch' ? 0.48 : 0.78;
+  playerAction = action;
+  playerActionTime = 0.22;
+  const distance = thunder.position.distanceTo(titan.position);
+  if (distance <= (action === 'punch' ? 2.35 : 2.65)) {
+    const damage = action === 'punch' ? 9 : 14;
+    titanHealth = Math.max(0, titanHealth - damage);
+    titan.userData.hitFlash = 0.16;
+    announceCombat(action === 'punch' ? 'PUNCH CONNECTED!' : 'KICK CONNECTED!');
+    updateHealthUI();
+    if (titanHealth <= 0) finishMatch('BLUE THUNDER WINS!');
+  } else {
+    announceCombat('TOO FAR — MOVE CLOSER');
+  }
+}
+function finishMatch(message) {
+  resultShown = true;
+  announceCombat(message);
+  keysDown.clear();
+  playerBlocking = false;
+}
+function performAiAttack() {
+  if (resultShown || titanHealth <= 0) return;
+  aiAttackCooldown = 1.55 + Math.random() * 0.8;
+  if (thunder.position.distanceTo(titan.position) > 2.25) return;
+  if (playerBlocking) {
+    announceCombat('BLOCKED TITAN\'S ATTACK');
+    return;
+  }
+  if (playerDodgeTime > 0) {
+    announceCombat('YOU EVADED THE ATTACK');
+    return;
+  }
+  thunderHealth = Math.max(0, thunderHealth - 7);
+  thunder.userData.hitFlash = 0.16;
+  announceCombat('TITAN STRIKES!');
+  updateHealthUI();
+  if (thunderHealth <= 0) finishMatch('RED TITAN WINS!');
+}
+updateHealthUI();
+
+for (const button of combatButtons) {
+  const action = button.dataset.combatAction;
+  if (action === 'block') {
+    button.addEventListener('pointerdown', (event) => { event.preventDefault(); triggerPlayerAction('block'); });
+    const releaseBlock = () => { playerBlocking = false; if (playerAction === 'block') playerAction = ''; };
+    button.addEventListener('pointerup', releaseBlock);
+    button.addEventListener('pointercancel', releaseBlock);
+    button.addEventListener('lostpointercapture', releaseBlock);
+  } else {
+    button.addEventListener('pointerdown', (event) => { event.preventDefault(); triggerPlayerAction(action); });
+  }
+}
+
 const clock = new THREE.Clock();
 function animate() {
   const delta = Math.min(clock.getDelta(), 0.04);
   const elapsed = clock.elapsedTime;
   const input = getPlayerInput();
+  playerAttackCooldown = Math.max(0, playerAttackCooldown - delta);
+  playerActionTime = Math.max(0, playerActionTime - delta);
+  playerDodgeTime = Math.max(0, playerDodgeTime - delta);
+  if (playerActionTime <= 0 && playerAction !== 'block') playerAction = '';
+  if (playerBlocking && !document.querySelector('[data-combat-action="block"]')?.matches(':active')) {
+    // Keyboard block is released by keyup; touch block is released by pointerup.
+  }
+  aiAttackCooldown -= delta;
+  if (aiAttackCooldown <= 0) performAiAttack();
 
-  if (input.moving) {
+  if (input.moving && !resultShown) {
     thunder.position.x += input.x * movementSpeed * delta;
     thunder.position.z += input.z * movementSpeed * delta;
   }
@@ -286,13 +417,35 @@ function animate() {
   // Titan closes the distance but leaves room for future combat interactions.
   aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
   const distance = aiDirection.length();
-  if (distance > 1.65) {
+  if (distance > 1.72 && !resultShown) {
     aiDirection.normalize();
     titan.position.addScaledVector(aiDirection, Math.min(1.35 * delta, distance - 1.65));
   }
 
   playerDirection.set(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z);
   if (playerDirection.lengthSq() > 0.001) thunder.rotation.y = Math.atan2(playerDirection.x, playerDirection.z);
+  const playerParts = thunder.userData.combatParts;
+  const titanParts = titan.userData.combatParts;
+  if (playerParts) {
+    const activeAttack = playerAction === 'punch' || playerAction === 'kick';
+    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? -1.0 : (playerBlocking ? -0.75 : 0);
+    playerParts.arms[1].rotation.x = playerBlocking ? -0.75 : 0;
+    playerParts.torso.rotation.x = playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : 0;
+  }
+  if (titanParts && titan.userData.hitFlash > 0) {
+    titan.userData.hitFlash = Math.max(0, titan.userData.hitFlash - delta);
+    titanParts.primaryMaterial.emissive.setHex(0x66101a);
+    titanParts.primaryMaterial.emissiveIntensity = titan.userData.hitFlash > 0 ? 0.8 : 0;
+  } else if (titanParts) {
+    titanParts.primaryMaterial.emissiveIntensity = 0;
+  }
+  if (thunder.userData.hitFlash > 0) {
+    thunder.userData.hitFlash = Math.max(0, thunder.userData.hitFlash - delta);
+    playerParts.primaryMaterial.emissive.setHex(0x163f80);
+    playerParts.primaryMaterial.emissiveIntensity = thunder.userData.hitFlash > 0 ? 0.8 : 0;
+  } else if (playerParts) {
+    playerParts.primaryMaterial.emissiveIntensity = 0;
+  }
   aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
   if (aiDirection.lengthSq() > 0.001) titan.rotation.y = Math.atan2(aiDirection.x, aiDirection.z);
 
