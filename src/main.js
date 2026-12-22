@@ -412,6 +412,8 @@ const titanHealthText = document.querySelector('#titan-health-text');
 const combatMessage = document.querySelector('#combat-message');
 const thunderStaminaBar = document.querySelector('#thunder-stamina');
 const thunderStaminaText = document.querySelector('#thunder-stamina-text');
+const titanStaminaBar = document.querySelector('#titan-stamina');
+const titanStaminaText = document.querySelector('#titan-stamina-text');
 const thunderPowerBar = document.querySelector('#thunder-power');
 const thunderPowerText = document.querySelector('#thunder-power-text');
 const combatButtons = document.querySelectorAll('[data-combat-action]');
@@ -464,7 +466,9 @@ function updateHealthUI() {
 }
 function updateStaminaUI() {
   if (thunderStaminaBar) thunderStaminaBar.style.width = `${thunderStamina}%`;
-  if (thunderStaminaText) thunderStaminaText.textContent = `${Math.round(thunderStamina)} STAMINA`;
+  if (thunderStaminaText) thunderStaminaText.textContent = `${Math.round(thunderStamina)}%`;
+  if (titanStaminaBar) titanStaminaBar.style.width = `${titanStamina}%`;
+  if (titanStaminaText) titanStaminaText.textContent = `${Math.round(titanStamina)}%`;
 }
 function updatePowerUI() {
   if (thunderPowerBar) thunderPowerBar.style.width = `${powerMeter}%`;
