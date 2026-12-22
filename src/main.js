@@ -619,6 +619,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
   const input = getPlayerInput();
   titanKnockdown = Math.max(0, titanKnockdown - delta);
+  if (aiPinAttempt <= 0) thunderKnockdown = Math.max(0, thunderKnockdown - delta);
   if (pinAttempt !== null && !resultShown) {
     pinAttempt -= delta;
     if (pinCount) pinCount.textContent = String(Math.min(3, Math.floor((3.1 - pinAttempt) / 0.95) + 1));
