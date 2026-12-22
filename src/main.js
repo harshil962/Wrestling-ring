@@ -246,10 +246,10 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
   return group;
 }
 const OPPONENTS = [
-  { id:'red-titan', name:'RED TITAN', title:'ROOKIE RIVAL', unlockLevel:1, primary:0xd9364d, secondary:0x601728, damage:1, aggression:1 },
-  { id:'iron-beast', name:'IRON BEAST', title:'POWER FIGHTER', unlockLevel:3, primary:0x28a66a, secondary:0x124d38, damage:1.18, aggression:0.94 },
-  { id:'shadow-crusher', name:'SHADOW CRUSHER', title:'VETERAN RIVAL', unlockLevel:5, primary:0x8757d8, secondary:0x34205e, damage:1.28, aggression:1.22 },
-  { id:'the-champion', name:'THE CHAMPION', title:'TITLE HOLDER', unlockLevel:10, primary:0xd5a52e, secondary:0x69430d, damage:1.42, aggression:1.32 }
+  { id:'red-titan', name:'RED TITAN', title:'ROOKIE RIVAL', unlockLevel:1, primary:0xd9364d, secondary:0x601728, damage:1, speed:1, aggression:1 },
+  { id:'iron-beast', name:'IRON BEAST', title:'POWER FIGHTER', unlockLevel:3, primary:0x28a66a, secondary:0x124d38, damage:1.18, speed:0.96, aggression:0.94 },
+  { id:'shadow-crusher', name:'SHADOW CRUSHER', title:'VETERAN RIVAL', unlockLevel:5, primary:0x8757d8, secondary:0x34205e, damage:1.28, speed:1.16, aggression:1.22 },
+  { id:'the-champion', name:'THE CHAMPION', title:'TITLE HOLDER', unlockLevel:10, primary:0xd5a52e, secondary:0x69430d, damage:1.42, speed:1.12, aggression:1.32 }
 ];
 function readCareerLevelForOpponent() {
   try { const saved=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null'); return Math.max(1,Math.min(20,Math.floor(saved?.level||1))); }
@@ -962,7 +962,7 @@ function animate() {
   if (!resultShown && distance > 0.001 && titanKnockdown <= 0) {
     aiDirection.normalize();
     if (aiState === 'approach' && distance > 1.9) {
-      const rivalSpeed = 1.75 + Math.min(0.45, (careerProgress.level - 1) * 0.025);
+      const rivalSpeed = (1.75 + Math.min(0.45, (careerProgress.level - 1) * 0.025)) * selectedOpponent.speed;
       titan.position.addScaledVector(aiDirection, Math.min(rivalSpeed * delta, distance - 1.82));
     } else if (aiState === 'circle' && distance > 1.75 && distance < 3.0) {
       const tangent = new THREE.Vector3(-aiDirection.z, 0, aiDirection.x).multiplyScalar(aiStrafeDirection);
