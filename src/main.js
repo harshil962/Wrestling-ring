@@ -363,7 +363,11 @@ let powerMeter = 0;
 const maxPower = 100;
 let resultShown = false;
 let titanKnockdown = 0;
+let thunderKnockdown = 0;
 let pinAttempt = null;
+let aiPinAttempt = 0;
+let aiPinDelay = 0;
+let pinEscapeProgress = 0;
 
 const thunderHealthBar = document.querySelector('#thunder-health');
 const titanHealthBar = document.querySelector('#titan-health');
@@ -378,6 +382,7 @@ const combatButtons = document.querySelectorAll('[data-combat-action]');
 const pinOverlay = document.querySelector('#pin-overlay');
 const pinTitle = document.querySelector('#pin-title');
 const pinCount = document.querySelector('#pin-count');
+const pinEscapeButton = document.querySelector('[data-pin-escape]');
 
 function updateHealthUI() {
   if (thunderHealthBar) thunderHealthBar.style.width = `${thunderHealth}%`;
@@ -417,6 +422,24 @@ function knockTitanDown() {
   titanKnockdown = 4.2; aiState = 'recover'; aiStateTime = 4.2;
   announceCombat('TITAN IS DOWN! PRESS P TO PIN');
 }
+function knockThunderDown() {
+  if (thunderKnockdown > 0 || thunderHealth <= 0) return;
+  thunderKnockdown = 4.1; aiPinDelay = 0.65; pinEscapeProgress = 0;
+  playerBlocking = false;
+  announceCombat('THUNDER IS DOWN! TITAN IS MOVING IN');
+}
+function escapeAiPin() {
+  if (aiPinAttempt <= 0 || resultShown) return;
+  pinEscapeProgress++;
+  if (pinCount) pinCount.textContent = `ESCAPE ${Math.min(100, pinEscapeProgress * 25)}%`;
+  if (pinEscapeProgress >= 4) {
+    aiPinAttempt = 0; thunderKnockdown = 0;
+    if (pinOverlay) pinOverlay.hidden = true;
+    if (pinEscapeButton) pinEscapeButton.hidden = true;
+    announceCombat('KICKED OUT! KEEP FIGHTING');
+    aiState = 'recover'; aiStateTime = 0.8;
+  }
+}
 function startPin() {
   if (pinAttempt || resultShown || titanKnockdown <= 0) return;
   if (thunder.position.distanceTo(titan.position) > 3.1) { announceCombat('MOVE CLOSER TO PIN'); return; }
@@ -428,10 +451,14 @@ function startPin() {
 }
 function triggerPlayerAction(action) {
   if (resultShown) return;
-  if (action === 'pin') { if (pinAttempt) return; if (titanKnockdown <= 0) announceCombat('KNOCK TITAN DOWN BEFORE A PIN'); else startPin(); return; }
   if (action === 'pin') {
-    button.addEventListener('pointerdown', (event) => { event.preventDefault(); triggerPlayerAction('pin'); });
-  } else if (action === 'block') {
+    if (aiPinAttempt > 0) { escapeAiPin(); return; }
+    if (pinAttempt) return;
+    if (titanKnockdown <= 0) announceCombat('KNOCK TITAN DOWN BEFORE A PIN');
+    else startPin();
+    return;
+  }
+  if (action === 'block') {
     if (thunderStamina <= 0) { announceCombat('LOW STAMINA — REST TO RECOVER'); return; }
     playerBlocking = true;
     playerAction = 'block';
@@ -528,6 +555,7 @@ function finishMatch(message) {
   resultShown = true;
   pinAttempt = null;
   if (pinOverlay) pinOverlay.hidden = true;
+  if (pinEscapeButton) pinEscapeButton.hidden = true;
   announceCombat(message);
   keysDown.clear();
   playerBlocking = false;
@@ -556,6 +584,7 @@ function resolveAiAttack() {
     announceCombat("YOU EVADED TITAN'S ATTACK");
   } else {
     thunderHealth = Math.max(0, thunderHealth - damage);
+    if (thunderHealth > 0 && thunderHealth <= 25) knockThunderDown();
     thunder.userData.hitFlash = 0.18;
     announceCombat(aiAttackType === 'punch' ? 'TITAN LANDS A PUNCH!' : 'TITAN LANDS A KICK!');
     updateHealthUI();
@@ -583,6 +612,7 @@ for (const button of combatButtons) {
   }
 }
 
+if (pinEscapeButton) pinEscapeButton.addEventListener('pointerdown', (event) => { event.preventDefault(); escapeAiPin(); });
 const clock = new THREE.Clock();
 function animate() {
   const delta = Math.min(clock.getDelta(), 0.04);
@@ -593,6 +623,25 @@ function animate() {
     pinAttempt -= delta;
     if (pinCount) pinCount.textContent = String(Math.min(3, Math.floor((3.1 - pinAttempt) / 0.95) + 1));
     if (pinAttempt <= 0) { pinAttempt = null; if (pinOverlay) pinOverlay.hidden = true; finishMatch('BLUE THUNDER WINS BY PINFALL!'); }
+  }
+  if (thunderKnockdown > 0 && !resultShown && aiPinAttempt <= 0) {
+    aiPinDelay = Math.max(0, aiPinDelay - delta);
+    if (aiPinDelay <= 0 && thunder.position.distanceTo(titan.position) <= 3.25) {
+      aiPinAttempt = 3.1; pinEscapeProgress = 0;
+      if (pinOverlay) pinOverlay.hidden = false;
+      if (pinTitle) pinTitle.textContent = 'TITAN GOES FOR THE PIN!';
+      if (pinCount) pinCount.textContent = '1';
+      if (pinEscapeButton) pinEscapeButton.hidden = false;
+      announceCombat('YOU ARE PINNED! TAP ESCAPE OR PRESS P!');
+    }
+  }
+  if (aiPinAttempt > 0 && !resultShown) {
+    aiPinAttempt -= delta;
+    if (pinCount) pinCount.textContent = `COUNT ${Math.min(3, Math.floor((3.1 - aiPinAttempt) / 0.95) + 1)}`;
+    if (aiPinAttempt <= 0) {
+      aiPinAttempt = 0; if (pinOverlay) pinOverlay.hidden = true;
+      finishMatch('RED TITAN WINS BY PINFALL!');
+    }
   }
   playerAttackCooldown = Math.max(0, playerAttackCooldown - delta);
   grabCooldown = Math.max(0, grabCooldown - delta);
@@ -658,7 +707,7 @@ function animate() {
   if (aiState === 'recover' && !resultShown) titanStamina = Math.min(100, titanStamina + 22 * delta);
   else if (aiState !== 'windup' && aiState !== 'block' && aiState !== 'dodge') titanStamina = Math.min(100, titanStamina + 5 * delta);
 
-  if (input.moving && !resultShown) {
+  if (input.moving && !resultShown && thunderKnockdown <= 0 && aiPinAttempt <= 0) {
     thunder.position.x += input.x * movementSpeed * delta;
     thunder.position.z += input.z * movementSpeed * delta;
   }
@@ -688,6 +737,7 @@ function animate() {
   const playerParts = thunder.userData.combatParts;
   const titanParts = titan.userData.combatParts;
   titan.rotation.x = THREE.MathUtils.lerp(titan.rotation.x, titanKnockdown > 0 ? 1.35 : 0, 1 - Math.exp(-7 * delta));
+  thunder.rotation.x = THREE.MathUtils.lerp(thunder.rotation.x, thunderKnockdown > 0 ? 1.35 : 0, 1 - Math.exp(-7 * delta));
   if (playerParts) {
     const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab' || playerAction === 'special';
     playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'special' ? -1.65 : playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
