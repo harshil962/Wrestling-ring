@@ -245,8 +245,25 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
   scene.add(group);
   return group;
 }
+const OPPONENTS = [
+  { id:'red-titan', name:'RED TITAN', title:'ROOKIE RIVAL', unlockLevel:1, primary:0xd9364d, secondary:0x601728, damage:1, aggression:1 },
+  { id:'iron-beast', name:'IRON BEAST', title:'POWER FIGHTER', unlockLevel:3, primary:0x28a66a, secondary:0x124d38, damage:1.18, aggression:0.94 },
+  { id:'shadow-crusher', name:'SHADOW CRUSHER', title:'VETERAN RIVAL', unlockLevel:5, primary:0x8757d8, secondary:0x34205e, damage:1.28, aggression:1.22 },
+  { id:'the-champion', name:'THE CHAMPION', title:'TITLE HOLDER', unlockLevel:10, primary:0xd5a52e, secondary:0x69430d, damage:1.42, aggression:1.32 }
+];
+function readCareerLevelForOpponent() {
+  try { const saved=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null'); return Math.max(1,Math.min(20,Math.floor(saved?.level||1))); }
+  catch { return 1; }
+}
+let selectedOpponentId='red-titan';
+try {
+  const savedOpponent=localStorage.getItem('wrestlingArenaOpponent');
+  if (OPPONENTS.some((opponent)=>opponent.id===savedOpponent&&readCareerLevelForOpponent()>=opponent.unlockLevel)) selectedOpponentId=savedOpponent;
+} catch {}
+let selectedOpponent=OPPONENTS.find((opponent)=>opponent.id===selectedOpponentId)||OPPONENTS[0];
+
 const thunder = createWrestler(0x168bff, 0x092f78, -1.35, 0.7);
-const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
+let titan = createWrestler(selectedOpponent.primary, selectedOpponent.secondary, 1.35, -0.7);
 
 // Player controls: Thunder is player one; Titan is controlled by a simple approach AI.
 const keysDown = new Set();
@@ -490,6 +507,32 @@ function getCareerRank() {
     : careerProgress.level >= 5 ? 'PRO RIVAL'
     : 'ROOKIE RIVAL';
 }
+function updateOpponentSelectionUI() {
+  document.querySelectorAll('[data-opponent]').forEach((button) => {
+    const opponent=OPPONENTS.find((item)=>item.id===button.dataset.opponent);
+    if (!opponent) return;
+    const unlocked=careerProgress.level>=opponent.unlockLevel;
+    button.disabled=!unlocked;
+    button.classList.toggle('is-selected',opponent.id===selectedOpponent.id);
+    button.classList.toggle('is-locked',!unlocked);
+    const status=button.querySelector('[data-opponent-status]');
+    if(status) status.textContent=unlocked?(opponent.id===selectedOpponent.id?'SELECTED':'UNLOCKED'):`LOCKED · LEVEL ${opponent.unlockLevel}`;
+  });
+  const rivalName=document.querySelector('[data-rival-name]');
+  if(rivalName) rivalName.textContent=selectedOpponent.name;
+  if(rivalRankLabel) rivalRankLabel.textContent=selectedOpponent.title;
+}
+function chooseOpponent(opponentId) {
+  const opponent=OPPONENTS.find((item)=>item.id===opponentId);
+  if(!opponent||careerProgress.level<opponent.unlockLevel||matchStarted) return;
+  selectedOpponent=opponent;
+  try { localStorage.setItem('wrestlingArenaOpponent',opponent.id); }
+  catch(error) { console.warn('Opponent selection could not be saved:',error); }
+  if(titan.parent) titan.parent.remove(titan);
+  titan=createWrestler(opponent.primary,opponent.secondary,1.35,-0.7);
+  updateOpponentSelectionUI();
+  announceCombat(`${opponent.name} SELECTED`);
+}
 function updateCareerUI() {
   const needed = xpNeededForLevel(careerProgress.level);
   const progressPercent = careerProgress.level >= 20 ? 100 : Math.min(100, (careerProgress.xp / needed) * 100);
@@ -504,6 +547,7 @@ function updateCareerUI() {
   document.querySelectorAll('[data-career-total-xp]').forEach((el) => { el.textContent = careerProgress.totalXp.toLocaleString(); });
   document.querySelectorAll('[data-career-rank]').forEach((el) => { el.textContent = getCareerRank(); });
   document.querySelectorAll('[data-career-level]').forEach((el) => { el.textContent = careerProgress.level; });
+  updateOpponentSelectionUI();
 }
 function awardCareerXP(won) {
   const reward = won ? 100 : 35;
@@ -751,7 +795,7 @@ function resolveAiAttack() {
   const distance = thunder.position.distanceTo(titan.position);
   const reach = aiAttackType === 'punch' ? 2.45 : 2.7;
   const baseDamage = aiAttackType === 'punch' ? 6 : 10;
-  const rivalDamageScale = 1 + Math.min(0.45, (careerProgress.level - 1) * 0.035);
+  const rivalDamageScale = (1 + Math.min(0.45, (careerProgress.level - 1) * 0.035)) * selectedOpponent.damage;
   const damage = Math.round(baseDamage * rivalDamageScale);
   if (distance > reach) {
     announceCombat('TITAN MISSED!');
@@ -777,6 +821,7 @@ updateHealthUI();
 updateStaminaUI();
 updatePowerUI();
 updateCareerUI();
+document.querySelectorAll('[data-opponent]').forEach((button) => button.addEventListener('click', () => chooseOpponent(button.dataset.opponent)));
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
@@ -871,7 +916,7 @@ function animate() {
     }
   }
   if (aiDecisionTime <= 0 && !resultShown && aiState !== 'windup' && aiState !== 'recover') {
-    aiDecisionTime = Math.max(0.11, 0.18 - (careerProgress.level - 1) * 0.004) + Math.random() * 0.12;
+    aiDecisionTime = Math.max(0.075, (0.18 - (careerProgress.level - 1) * 0.004) / selectedOpponent.aggression) + Math.random() * 0.12;
     const distanceToPlayer = thunder.position.distanceTo(titan.position);
     const playerThreatening = ['punch', 'kick', 'grab', 'special'].includes(playerAction) && distanceToPlayer < 2.7;
     if (playerThreatening && Math.random() < 0.22 && titanStamina >= 10) {
