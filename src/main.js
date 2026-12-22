@@ -156,36 +156,84 @@ for (let row = 0; row < 5; row++) {
 
 function createWrestler(primaryColor, secondaryColor, x, z) {
   const group = new THREE.Group();
-  const primary = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.48, metalness: 0.08 });
-  const secondary = new THREE.MeshStandardMaterial({ color: secondaryColor, roughness: 0.55 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xb98262, roughness: 0.8 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.78, 5, 10), primary);
-  torso.position.y = 1.75;
-  torso.castShadow = true;
-  group.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), skin);
-  head.position.y = 2.62;
-  head.castShadow = true;
-  group.add(head);
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.16, 12), secondary);
-  belt.position.y = 1.27;
-  group.add(belt);
+  const primary = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.58, metalness: 0.04 });
+  const secondary = new THREE.MeshStandardMaterial({ color: secondaryColor, roughness: 0.62 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xb98262, roughness: 0.82 });
+  const skinShadow = new THREE.MeshStandardMaterial({ color: 0x8d5c45, roughness: 0.9 });
+  const outfitAccent = new THREE.MeshStandardMaterial({ color: 0xf3f5fa, roughness: 0.48, metalness: 0.12 });
+  const bootMaterial = new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.5, metalness: 0.12 });
+
+  const addPart = (geometry, material, position, scale, parent = group) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    if (scale) mesh.scale.set(...scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  // Athletic torso: broad shoulders tapering into a compact waist.
+  const torso = addPart(new THREE.CapsuleGeometry(0.39, 0.72, 5, 12), primary, [0, 1.83, 0], [1.18, 1, 0.72]);
+  addPart(new THREE.SphereGeometry(0.43, 16, 12), primary, [0, 2.16, 0], [1.23, 0.72, 0.76]);
+  addPart(new THREE.CapsuleGeometry(0.30, 0.28, 4, 10), skin, [0, 2.48, 0], [0.72, 0.55, 0.72]);
+
+  // Neck, ears and a friendly, readable arcade-style face.
+  addPart(new THREE.CylinderGeometry(0.14, 0.17, 0.25, 12), skin, [0, 2.48, 0]);
+  addPart(new THREE.SphereGeometry(0.29, 18, 14), skin, [0, 2.79, 0], [0.92, 1.12, 0.88]);
+  for (const side of [-1, 1]) {
+    addPart(new THREE.SphereGeometry(0.065, 10, 8), skinShadow, [side * 0.27, 2.79, 0]);
+    addPart(new THREE.SphereGeometry(0.045, 10, 8), outfitAccent, [side * 0.105, 2.82, 0.245], [0.75, 0.8, 0.45]);
+    addPart(new THREE.SphereGeometry(0.022, 8, 6), bootMaterial, [side * 0.105, 2.82, 0.27]);
+  }
+  addPart(new THREE.CapsuleGeometry(0.16, 0.08, 3, 8), skinShadow, [0, 2.68, 0.245], [0.9, 0.35, 0.45]);
+  // Hair cap and side locks distinguish the silhouette without a texture.
+  addPart(new THREE.SphereGeometry(0.285, 16, 10), secondary, [0, 2.98, -0.015], [1.02, 0.46, 0.94]);
+  addPart(new THREE.SphereGeometry(0.12, 10, 8), secondary, [-0.22, 2.88, -0.01], [0.7, 1.1, 0.8]);
+  addPart(new THREE.SphereGeometry(0.12, 10, 8), secondary, [0.22, 2.88, -0.01], [0.7, 1.1, 0.8]);
+
+  // Chest and abdominal definition, kept subtle for the stylized look.
+  for (const side of [-1, 1]) {
+    addPart(new THREE.SphereGeometry(0.22, 12, 10), skinShadow, [side * 0.19, 1.91, 0.255], [0.9, 0.55, 0.22]);
+    addPart(new THREE.SphereGeometry(0.19, 12, 10), primary, [side * 0.205, 1.98, 0.27], [1.02, 0.62, 0.26]);
+    for (let row = 0; row < 2; row++) {
+      addPart(new THREE.SphereGeometry(0.105, 10, 8), skinShadow, [side * 0.105, 1.58 - row * 0.19, 0.245], [0.95, 0.65, 0.18]);
+    }
+  }
+
+  // Wrestling trunks, waistband and a bright center emblem.
+  addPart(new THREE.CapsuleGeometry(0.34, 0.24, 4, 10), secondary, [0, 1.22, 0], [1.28, 0.72, 0.86]);
+  addPart(new THREE.CylinderGeometry(0.405, 0.405, 0.105, 16), outfitAccent, [0, 1.37, 0]);
+  addPart(new THREE.BoxGeometry(0.2, 0.16, 0.07), outfitAccent, [0, 1.36, 0.39]);
+
+  // Jointed-looking arms: shoulder pivots retain compatibility with combat posing.
   const arms = [];
   for (const side of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.58, 4, 8), skin);
-    arm.position.set(side * 0.62, 1.86, 0);
-    arm.rotation.z = side * -0.22;
-    arm.castShadow = true;
-    arms.push(arm);
-    group.add(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.58, 4, 8), secondary);
-    leg.position.set(side * 0.23, 0.55, 0);
-    leg.castShadow = true;
-    group.add(leg);
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.48), darkMat);
-    boot.position.set(side * 0.23, 0.13, 0.08);
-    group.add(boot);
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 0.49, 2.18, 0);
+    armPivot.rotation.z = side * -0.22;
+    group.add(armPivot);
+    addPart(new THREE.SphereGeometry(0.22, 12, 10), primary, [0, -0.02, 0], [1.1, 0.92, 0.95], armPivot);
+    addPart(new THREE.CapsuleGeometry(0.145, 0.34, 4, 10), skin, [0, -0.28, 0], [1, 1, 1], armPivot);
+    addPart(new THREE.SphereGeometry(0.15, 12, 10), skin, [0, -0.51, 0.015], [0.92, 0.9, 0.92], armPivot);
+    addPart(new THREE.CapsuleGeometry(0.12, 0.30, 4, 10), skin, [0, -0.75, 0.025], [1, 1, 1], armPivot);
+    addPart(new THREE.SphereGeometry(0.135, 12, 10), secondary, [0, -0.98, 0.055], [1.05, 0.78, 0.9], armPivot);
+    addPart(new THREE.SphereGeometry(0.13, 12, 10), skin, [0, -1.12, 0.075], [0.95, 0.9, 0.82], armPivot);
+    arms.push(armPivot);
+
+    // Thighs, knee pads, calves and boots.
+    addPart(new THREE.CapsuleGeometry(0.17, 0.36, 4, 10), skin, [side * 0.22, 0.79, 0], [1.12, 1.08, 1]);
+    addPart(new THREE.SphereGeometry(0.18, 12, 10), secondary, [side * 0.22, 0.48, 0], [1.05, 0.62, 0.95]);
+    addPart(new THREE.CapsuleGeometry(0.125, 0.30, 4, 10), skin, [side * 0.22, 0.27, 0], [1, 1, 1]);
+    addPart(new THREE.BoxGeometry(0.29, 0.23, 0.43), bootMaterial, [side * 0.22, 0.12, 0.075]);
+    addPart(new THREE.BoxGeometry(0.30, 0.045, 0.45), outfitAccent, [side * 0.22, 0.19, 0.075]);
   }
+
+  // Small shoulder accents make each wrestler identifiable at a glance.
+  for (const side of [-1, 1]) {
+    addPart(new THREE.SphereGeometry(0.19, 12, 8), secondary, [side * 0.47, 2.22, 0], [1.08, 0.72, 0.82]);
+  }
+
   group.position.set(x, 0.66, z);
   group.lookAt(0, 0.66, 0);
   group.userData.combatParts = { torso, arms, primaryMaterial: primary };
