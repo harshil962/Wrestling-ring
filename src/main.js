@@ -208,6 +208,7 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 
   // Jointed-looking arms: shoulder pivots retain compatibility with combat posing.
   const arms = [];
+  const legs = [];
   for (const side of [-1, 1]) {
     const armPivot = new THREE.Group();
     armPivot.position.set(side * 0.49, 2.18, 0);
@@ -221,12 +222,16 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
     addPart(new THREE.SphereGeometry(0.13, 12, 10), skin, [0, -1.12, 0.075], [0.95, 0.9, 0.82], armPivot);
     arms.push(armPivot);
 
-    // Thighs, knee pads, calves and boots.
-    addPart(new THREE.CapsuleGeometry(0.17, 0.36, 4, 10), skin, [side * 0.22, 0.79, 0], [1.12, 1.08, 1]);
-    addPart(new THREE.SphereGeometry(0.18, 12, 10), secondary, [side * 0.22, 0.48, 0], [1.05, 0.62, 0.95]);
-    addPart(new THREE.CapsuleGeometry(0.125, 0.30, 4, 10), skin, [side * 0.22, 0.27, 0], [1, 1, 1]);
-    addPart(new THREE.BoxGeometry(0.29, 0.23, 0.43), bootMaterial, [side * 0.22, 0.12, 0.075]);
-    addPart(new THREE.BoxGeometry(0.30, 0.045, 0.45), outfitAccent, [side * 0.22, 0.19, 0.075]);
+    // Jointed leg pivots keep the original silhouette while allowing kick animations.
+    const legPivot = new THREE.Group();
+    legPivot.position.set(side * 0.22, 0.95, 0);
+    group.add(legPivot);
+    addPart(new THREE.CapsuleGeometry(0.17, 0.36, 4, 10), skin, [0, -0.16, 0], [1.12, 1.08, 1], legPivot);
+    addPart(new THREE.SphereGeometry(0.18, 12, 10), secondary, [0, -0.47, 0], [1.05, 0.62, 0.95], legPivot);
+    addPart(new THREE.CapsuleGeometry(0.125, 0.30, 4, 10), skin, [0, -0.68, 0], [1, 1, 1], legPivot);
+    addPart(new THREE.BoxGeometry(0.29, 0.23, 0.43), bootMaterial, [0, -0.83, 0.075], null, legPivot);
+    addPart(new THREE.BoxGeometry(0.30, 0.045, 0.45), outfitAccent, [0, -0.76, 0.075], null, legPivot);
+    legs.push(legPivot);
   }
 
   // Small shoulder accents make each wrestler identifiable at a glance.
@@ -236,7 +241,7 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 
   group.position.set(x, 0.66, z);
   group.rotation.y = Math.atan2(-x, -z);
-  group.userData.combatParts = { torso, arms, primaryMaterial: primary };
+  group.userData.combatParts = { torso, arms, legs, primaryMaterial: primary };
   scene.add(group);
   return group;
 }
@@ -376,11 +381,34 @@ let aiPinAttempt = 0;
 let aiPinDelay = 0;
 let pinEscapeProgress = 0;
 
+const CAREER_STORAGE_KEY = 'wrestlingArenaCareer';
+function loadCareerProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CAREER_STORAGE_KEY) || 'null');
+    if (saved && Number.isFinite(saved.level) && Number.isFinite(saved.xp)) {
+      return {
+        level: THREE.MathUtils.clamp(Math.floor(saved.level), 1, 20),
+        xp: Math.max(0, Math.floor(saved.xp)),
+        wins: Math.max(0, Math.floor(saved.wins || 0)),
+        losses: Math.max(0, Math.floor(saved.losses || 0))
+      };
+    }
+  } catch (error) {
+    console.warn('Career progress could not be loaded:', error);
+  }
+  return { level: 1, xp: 0, wins: 0, losses: 0 };
+}
+const careerProgress = loadCareerProgress();
+
 const thunderHealthBar = document.querySelector('#thunder-health');
 const titanHealthBar = document.querySelector('#titan-health');
 const thunderHealthText = document.querySelector('#thunder-health-text');
 const titanHealthText = document.querySelector('#titan-health-text');
 const combatMessage = document.querySelector('#combat-message');
+const careerLevelLabel = document.querySelector('#career-level');
+const careerXpLabel = document.querySelector('#career-xp-text');
+const careerXpFill = document.querySelector('#career-xp-fill');
+const rivalRankLabel = document.querySelector('#rival-rank-label');
 const thunderStaminaBar = document.querySelector('#thunder-stamina');
 const thunderStaminaText = document.querySelector('#thunder-stamina-text');
 const titanStaminaBar = document.querySelector('#titan-stamina');
@@ -450,6 +478,45 @@ function updatePowerUI() {
   const specialButton = document.querySelector('[data-combat-action="special"]');
   if (specialButton) specialButton.disabled = powerMeter < maxPower || resultShown;
 }
+function xpNeededForLevel(level) {
+  return 100 + (level - 1) * 50;
+}
+function updateCareerUI() {
+  const needed = xpNeededForLevel(careerProgress.level);
+  const progressPercent = careerProgress.level >= 20 ? 100 : Math.min(100, (careerProgress.xp / needed) * 100);
+  if (careerLevelLabel) careerLevelLabel.textContent = `LVL ${careerProgress.level}`;
+  if (careerXpLabel) careerXpLabel.textContent = careerProgress.level >= 20
+    ? 'MAX LEVEL'
+    : `${careerProgress.xp} / ${needed} XP`;
+  if (careerXpFill) careerXpFill.style.width = `${progressPercent}%`;
+  if (rivalRankLabel) {
+    const rank = careerProgress.level >= 15 ? 'ELITE RIVAL'
+      : careerProgress.level >= 10 ? 'VETERAN RIVAL'
+      : careerProgress.level >= 5 ? 'PRO RIVAL'
+      : 'ROOKIE RIVAL';
+    rivalRankLabel.textContent = rank;
+  }
+}
+function awardCareerXP(won) {
+  const reward = won ? 100 : 35;
+  if (won) careerProgress.wins += 1;
+  else careerProgress.losses += 1;
+  careerProgress.xp += reward;
+  let levelsGained = 0;
+  while (careerProgress.level < 20 && careerProgress.xp >= xpNeededForLevel(careerProgress.level)) {
+    careerProgress.xp -= xpNeededForLevel(careerProgress.level);
+    careerProgress.level += 1;
+    levelsGained += 1;
+  }
+  if (careerProgress.level >= 20) careerProgress.xp = 0;
+  try {
+    localStorage.setItem(CAREER_STORAGE_KEY, JSON.stringify(careerProgress));
+  } catch (error) {
+    console.warn('Career progress could not be saved:', error);
+  }
+  updateCareerUI();
+  return { reward, levelsGained };
+}
 function addPower(amount) {
   powerMeter = Math.min(maxPower, powerMeter + amount);
   updatePowerUI();
@@ -511,6 +578,21 @@ function startPin() {
   if (pinCount) pinCount.textContent = '1';
   announceCombat('PIN ATTEMPT! HOLD YOUR ADVANTAGE');
 }
+function applyHitReaction(target, attacker, knockback = 0.32) {
+  const away = new THREE.Vector3(
+    target.position.x - attacker.position.x,
+    0,
+    target.position.z - attacker.position.z
+  ).normalize();
+  if (away.lengthSq() < 0.001) away.set(1, 0, 0);
+  target.position.addScaledVector(away, knockback);
+  target.position.x = THREE.MathUtils.clamp(target.position.x, -arenaLimit, arenaLimit);
+  target.position.z = THREE.MathUtils.clamp(target.position.z, -arenaLimit, arenaLimit);
+  target.userData.hitReactTime = 0.34;
+  target.userData.hitReactSide = Math.sign(attacker.position.x - target.position.x) || 1;
+  target.userData.hitFlash = Math.max(target.userData.hitFlash || 0, 0.22 + knockback * 0.18);
+}
+
 function triggerPlayerAction(action) {
   if (resultShown) return;
   if (action === 'pin') {
@@ -555,6 +637,7 @@ function triggerPlayerAction(action) {
     if (specialDistance <= 3.15) {
       if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 32);
+      applyHitReaction(titan, thunder, 0.82);
       if (titanHealth > 0) knockTitanDown();
       const blastDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
       if (blastDirection.lengthSq() < 0.01) blastDirection.set(0, 0, 1);
@@ -580,6 +663,7 @@ function triggerPlayerAction(action) {
     if (grabDistance <= 2.65) {
       if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 18);
+      applyHitReaction(titan, thunder, 0.62);
       if (titanHealth > 0 && titanHealth <= 35) knockTitanDown();
       addPower(22);
       const throwDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
@@ -606,6 +690,7 @@ function triggerPlayerAction(action) {
     if (titanDefendedAttack()) return;
     const damage = action === 'punch' ? 9 : 14;
     titanHealth = Math.max(0, titanHealth - damage);
+    applyHitReaction(titan, thunder, action === 'kick' ? 0.48 : 0.32);
     if (titanHealth > 0 && titanHealth <= 20) knockTitanDown();
     addPower(action === 'punch' ? 12 : 18);
     titan.userData.hitFlash = 0.16;
@@ -625,9 +710,16 @@ function finishMatch(message) {
   if (pinEscapeButton) pinEscapeButton.hidden = true;
   if (pauseOverlay) pauseOverlay.hidden = true;
   if (resultTitle) resultTitle.textContent = message;
-  if (resultDescription) resultDescription.textContent = message.includes('RED TITAN')
-    ? 'Red Titan takes this match. Ready to step back into the ring?'
-    : 'Blue Thunder claims the victory. The arena is yours!';
+  const playerWon = message.includes('BLUE THUNDER WINS');
+  const careerReward = awardCareerXP(playerWon);
+  const outcomeText = playerWon
+    ? 'Blue Thunder claims the victory. The arena is yours!'
+    : 'Red Titan takes this match. Step back into the ring and keep training.';
+  const levelText = careerReward.levelsGained > 0
+    ? ` LEVEL UP! You are now level ${careerProgress.level}.`
+    : '';
+  if (resultDescription) resultDescription.textContent =
+    `${outcomeText} +${careerReward.reward} XP earned.${levelText}`;
   if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(message);
   keysDown.clear();
@@ -649,7 +741,9 @@ function beginAiAttack() {
 function resolveAiAttack() {
   const distance = thunder.position.distanceTo(titan.position);
   const reach = aiAttackType === 'punch' ? 2.45 : 2.7;
-  const damage = aiAttackType === 'punch' ? 6 : 10;
+  const baseDamage = aiAttackType === 'punch' ? 6 : 10;
+  const rivalDamageScale = 1 + Math.min(0.45, (careerProgress.level - 1) * 0.035);
+  const damage = Math.round(baseDamage * rivalDamageScale);
   if (distance > reach) {
     announceCombat('TITAN MISSED!');
   } else if (playerBlocking) {
@@ -658,6 +752,7 @@ function resolveAiAttack() {
     announceCombat("YOU EVADED TITAN'S ATTACK");
   } else {
     thunderHealth = Math.max(0, thunderHealth - damage);
+    applyHitReaction(thunder, titan, aiAttackType === 'kick' ? 0.48 : 0.32);
     if (thunderHealth > 0 && thunderHealth <= 25) knockThunderDown();
     thunder.userData.hitFlash = 0.18;
     announceCombat(aiAttackType === 'punch' ? 'TITAN LANDS A PUNCH!' : 'TITAN LANDS A KICK!');
@@ -672,6 +767,7 @@ function resolveAiAttack() {
 updateHealthUI();
 updateStaminaUI();
 updatePowerUI();
+updateCareerUI();
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
@@ -748,6 +844,8 @@ function animate() {
   updateStaminaUI();
   playerActionTime = Math.max(0, playerActionTime - delta);
   playerDodgeTime = Math.max(0, playerDodgeTime - delta);
+  thunder.userData.hitReactTime = Math.max(0, (thunder.userData.hitReactTime || 0) - delta);
+  titan.userData.hitReactTime = Math.max(0, (titan.userData.hitReactTime || 0) - delta);
   if (playerActionTime <= 0 && playerAction !== 'block') playerAction = '';
   if (playerBlocking && !document.querySelector('[data-combat-action="block"]')?.matches(':active')) {
     // Keyboard block is released by keyup; touch block is released by pointerup.
@@ -764,7 +862,7 @@ function animate() {
     }
   }
   if (aiDecisionTime <= 0 && !resultShown && aiState !== 'windup' && aiState !== 'recover') {
-    aiDecisionTime = 0.16 + Math.random() * 0.12;
+    aiDecisionTime = Math.max(0.11, 0.18 - (careerProgress.level - 1) * 0.004) + Math.random() * 0.12;
     const distanceToPlayer = thunder.position.distanceTo(titan.position);
     const playerThreatening = ['punch', 'kick', 'grab', 'special'].includes(playerAction) && distanceToPlayer < 2.7;
     if (playerThreatening && Math.random() < 0.22 && titanStamina >= 10) {
@@ -810,7 +908,8 @@ function animate() {
   if (!resultShown && distance > 0.001 && titanKnockdown <= 0) {
     aiDirection.normalize();
     if (aiState === 'approach' && distance > 1.9) {
-      titan.position.addScaledVector(aiDirection, Math.min(1.75 * delta, distance - 1.82));
+      const rivalSpeed = 1.75 + Math.min(0.45, (careerProgress.level - 1) * 0.025);
+      titan.position.addScaledVector(aiDirection, Math.min(rivalSpeed * delta, distance - 1.82));
     } else if (aiState === 'circle' && distance > 1.75 && distance < 3.0) {
       const tangent = new THREE.Vector3(-aiDirection.z, 0, aiDirection.x).multiplyScalar(aiStrafeDirection);
       titan.position.addScaledVector(tangent, 0.72 * delta);
@@ -830,16 +929,51 @@ function animate() {
   thunder.rotation.x = THREE.MathUtils.lerp(thunder.rotation.x, thunderKnockdown > 0 ? 1.35 : 0, 1 - Math.exp(-7 * delta));
   if (playerParts) {
     const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab' || playerAction === 'special';
-    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'special' ? -1.65 : playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
-    playerParts.arms[1].rotation.x = (playerAction === 'grab' || playerAction === 'special') && playerActionTime > 0 ? -1.35 : (playerBlocking ? -0.75 : 0);
-    playerParts.torso.rotation.x = playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : 0;
+    const actionDuration = playerAction === 'special' ? 0.62 : playerAction === 'grab' ? 0.38 : 0.22;
+    const actionProgress = activeAttack && playerActionTime > 0
+      ? Math.sin(THREE.MathUtils.clamp(1 - playerActionTime / actionDuration, 0, 1) * Math.PI)
+      : 0;
+    const playerReact = Math.min(1, (thunder.userData.hitReactTime || 0) / 0.34);
+    playerParts.arms[0].rotation.x = activeAttack
+      ? (playerAction === 'kick' ? -0.35 : -1.15) * actionProgress - playerReact * 0.72
+      : (playerBlocking ? -0.75 : -playerReact * 0.72);
+    playerParts.arms[1].rotation.x = (playerAction === 'grab' || playerAction === 'special')
+      ? -1.25 * actionProgress - playerReact * 0.72
+      : (playerBlocking ? -0.75 : -playerReact * 0.72);
+    playerParts.arms[0].rotation.y = activeAttack ? 0.18 * actionProgress : 0;
+    playerParts.arms[1].rotation.y = activeAttack ? -0.12 * actionProgress : 0;
+    playerParts.torso.rotation.x = (playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : playerAction === 'kick' ? -0.16 * actionProgress : 0) + playerReact * 0.42;
+    playerParts.torso.rotation.y = activeAttack ? 0.22 * actionProgress : thunder.userData.hitReactTime > 0 ? -0.16 * playerReact : 0;
+    if (playerParts.legs) {
+      playerParts.legs[0].rotation.x = playerAction === 'kick' ? -1.05 * actionProgress : 0;
+      playerParts.legs[1].rotation.x = playerAction === 'kick' ? 0.2 * actionProgress : 0;
+    }
+    thunder.rotation.z = THREE.MathUtils.lerp(
+      thunder.rotation.z,
+      playerReact > 0 ? (thunder.userData.hitReactSide || 1) * 0.22 * playerReact : 0,
+      1 - Math.exp(-12 * delta)
+    );
   }
   if (titanParts) {
     const attacking = aiState === 'windup';
     const guarding = aiState === 'block';
-    titanParts.arms[0].rotation.x = attacking ? -1.05 : guarding ? -0.82 : aiState === 'dodge' ? 0.35 : 0;
-    titanParts.arms[1].rotation.x = attacking && aiAttackType === 'kick' ? -0.45 : guarding ? -0.82 : 0;
-    titanParts.torso.rotation.x = aiState === 'dodge' ? 0.22 : attacking ? -0.12 : 0;
+    const rivalAttackProgress = attacking
+      ? Math.sin(THREE.MathUtils.clamp(1 - aiStateTime / (aiAttackType === 'kick' ? 0.48 : 0.34), 0, 1) * Math.PI)
+      : 0;
+    const titanReact = Math.min(1, (titan.userData.hitReactTime || 0) / 0.34);
+    titanParts.arms[0].rotation.x = attacking ? -1.05 * rivalAttackProgress - titanReact * 0.72 : guarding ? -0.82 : aiState === 'dodge' ? 0.35 : -titanReact * 0.72;
+    titanParts.arms[1].rotation.x = attacking && aiAttackType === 'kick' ? -0.45 * rivalAttackProgress - titanReact * 0.72 : guarding ? -0.82 : -titanReact * 0.72;
+    titanParts.torso.rotation.x = (aiState === 'dodge' ? 0.22 : attacking ? -0.12 * rivalAttackProgress : 0) + titanReact * 0.42;
+    titanParts.torso.rotation.y = titan.userData.hitReactTime > 0 ? 0.16 * titanReact : 0;
+    if (titanParts.legs) {
+      titanParts.legs[0].rotation.x = attacking && aiAttackType === 'kick' ? -0.95 * rivalAttackProgress : 0;
+      titanParts.legs[1].rotation.x = attacking && aiAttackType === 'kick' ? 0.18 * rivalAttackProgress : 0;
+    }
+    titan.rotation.z = THREE.MathUtils.lerp(
+      titan.rotation.z,
+      titanReact > 0 ? (titan.userData.hitReactSide || 1) * 0.22 * titanReact : 0,
+      1 - Math.exp(-12 * delta)
+    );
   }
   if (titanParts && titan.userData.hitFlash > 0) {
     titan.userData.hitFlash = Math.max(0, titan.userData.hitFlash - delta);
