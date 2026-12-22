@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090d18" />
+    <meta name="description" content="Wrestling Arena — an original 3D arcade wrestling game." />
+    <title>Wrestling Arena</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Wrestling Arena 3D game scene"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Wrestling Arena home">
+          <span class="brand-mark">W</span>
+          <span>WRESTLING <b>ARENA</b></span>
+        </a>
+        <div class="live-indicator"><span></span> ARENA ONLINE</div>
+      </header>
+      <section class="intro" aria-label="Game introduction">
+        <p class="eyebrow">THE CROWD IS WAITING</p>
+        <h1>ENTER THE <span>RING.</span></h1>
+        <p class="subtitle">A new challenger is rising. Your arena awaits.</p>
+        <div class="status-pill"><span></span> 3D ARENA PROTOTYPE</div>
+      </section>
+      <div class="bottom-hint">
+        <span class="hint-line"></span>
+        <span>WRESTLING ARENA · PRE-ALPHA</span>
+        <span class="hint-line"></span>
+      </div>
+      <div id="loading" class="loading">BUILDING THE ARENA<span>...</span></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
