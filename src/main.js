@@ -13,7 +13,13 @@ camera.position.set(10, 8.5, 13);
 camera.lookAt(0, 2.1, 0);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+function getRenderPixelRatio() {
+  // Keep high-density mobile screens smooth without rendering unnecessary pixels.
+  const maxRatio = window.innerWidth < 768 ? 1.35 : 1.75;
+  return Math.min(window.devicePixelRatio || 1, maxRatio);
+}
+
+renderer.setPixelRatio(getRenderPixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -200,11 +206,27 @@ function animate() {
 animate();
 
 function resize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const aspect = width / Math.max(height, 1);
+
+  camera.aspect = aspect;
+  // Reframe the whole ring for portrait phones, tablets, and wide desktop screens.
+  if (aspect < 0.72) {
+    camera.position.set(0, 11.5, 21);
+  } else if (aspect < 1.15) {
+    camera.position.set(8.5, 9.5, 16.5);
+  } else {
+    camera.position.set(10, 8.5, 13);
+  }
+  camera.lookAt(0, 2.0, 0);
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(getRenderPixelRatio());
 }
+
+// Apply the correct camera framing on the first frame as well as after rotation.
+resize();
 window.addEventListener('resize', resize);
 
 loading?.classList.add('hidden');
