@@ -517,3 +517,18 @@ h1 span { color: #ff4054; }
 @media (max-width: 420px) {
   .result-panel { padding: 26px 18px; }
 }
+
+
+/* Career level and XP progress */
+.career-mini { margin-top: 7px; }
+.career-topline { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:3px; color:#b8c6dd; font-size:6px; font-weight:800; letter-spacing:.1em; }
+.career-topline strong { color:#83c8ff; font-size:7px; }
+.career-xp-track { height:4px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.12); }
+#career-xp-fill { width:0%; height:100%; border-radius:8px; background:linear-gradient(90deg,#398dff,#8bd7ff); box-shadow:0 0 9px rgba(74,169,255,.45); transition:width .3s ease; }
+.rival-status { display:flex; justify-content:space-between; gap:5px; }
+@media (max-width:640px) {
+  .career-mini { margin-top:5px; }
+  .career-topline { font-size:5px; letter-spacing:.04em; }
+  .career-topline strong { font-size:6px; }
+  .rival-status { font-size:5px; }
+}
