@@ -202,6 +202,7 @@ h1 span { color: #ff4054; }
 }
 .combat-actions button:active { transform:scale(.96); background:rgba(255,64,84,.88); }
 .combat-actions button span { color:#aebbd0; font-size:8px; letter-spacing:.08em; }
+.combat-actions button[data-combat-action="grab"] b { font-size:7px; letter-spacing:.02em; white-space:nowrap; }
 @media (pointer:fine) and (min-width:1025px) {
   .combat-actions { right:30px; bottom:28px; grid-template-columns:repeat(2, 82px); }
 }
