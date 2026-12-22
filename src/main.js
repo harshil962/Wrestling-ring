@@ -12,11 +12,7 @@ const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerH
 camera.position.set(10, 8.5, 13);
 camera.lookAt(0, 2.1, 0);
 
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: 'high-performance'
-});
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -41,12 +37,8 @@ function addSpot(x, z, color, intensity = 900) {
   const light = new THREE.SpotLight(color, intensity, 28, Math.PI / 5, 0.55, 1.2);
   light.position.set(x, 11, z);
   light.target.position.set(0, 0, 0);
-  light.castShadow = false;
   scene.add(light, light.target);
-  const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.13, 12, 8),
-    new THREE.MeshBasicMaterial({ color })
-  );
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ color }));
   glow.position.set(x, 10.9, z);
   scene.add(glow);
 }
@@ -66,7 +58,6 @@ scene.add(floor);
 
 const ring = new THREE.Group();
 scene.add(ring);
-
 const mat = new THREE.MeshStandardMaterial({ color: 0x252f49, roughness: 0.82 });
 const apronMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.68, metalness: 0.12 });
 const redMat = new THREE.MeshStandardMaterial({ color: 0xff344f, roughness: 0.38, metalness: 0.18 });
@@ -93,11 +84,7 @@ centerMark.position.y = 0.647;
 ring.add(centerMark);
 
 const ringSize = 4.35;
-const postPositions = [
-  [-ringSize, -ringSize], [ringSize, -ringSize],
-  [-ringSize, ringSize], [ringSize, ringSize]
-];
-
+const postPositions = [[-ringSize, -ringSize], [ringSize, -ringSize], [-ringSize, ringSize], [ringSize, ringSize]];
 for (const [x, z] of postPositions) {
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 3.25, 12), darkMat);
   post.position.set(x, 2.15, z);
@@ -116,9 +103,10 @@ for (const [x, z] of postPositions) {
   }
 }
 
-function addRope(start, end, y) {
-  const a = new THREE.Vector3(...start, y);
-  const b = new THREE.Vector3(...end, y);
+// Each endpoint is [x, z]; y is the rope's height above the ring mat.
+function addRope(start, end, height) {
+  const a = new THREE.Vector3(start[0], height, start[1]);
+  const b = new THREE.Vector3(end[0], height, end[1]);
   const direction = new THREE.Vector3().subVectors(b, a);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, direction.length(), 8), ropeMat);
   rope.position.copy(a).add(b).multiplyScalar(0.5);
@@ -126,20 +114,20 @@ function addRope(start, end, y) {
   rope.castShadow = true;
   ring.add(rope);
 }
-for (const y of [1.45, 2.2, 2.95]) {
-  addRope([-ringSize, 0], [ringSize, 0], y);
-  addRope([ringSize, 0], [-ringSize, 0], y);
-  addRope([0, -ringSize], [0, ringSize], y);
-  addRope([0, ringSize], [0, -ringSize], y);
+for (const height of [1.45, 2.2, 2.95]) {
+  addRope([-ringSize, -ringSize], [ringSize, -ringSize], height);
+  addRope([ringSize, ringSize], [-ringSize, ringSize], height);
+  addRope([-ringSize, ringSize], [-ringSize, -ringSize], height);
+  addRope([ringSize, -ringSize], [ringSize, ringSize], height);
 }
 
-// Simple stadium seating: repeated low-poly audience silhouettes.
 const crowdMaterials = [
   new THREE.MeshStandardMaterial({ color: 0x35435f, roughness: 1 }),
   new THREE.MeshStandardMaterial({ color: 0x8b3448, roughness: 1 }),
   new THREE.MeshStandardMaterial({ color: 0x315c78, roughness: 1 }),
   new THREE.MeshStandardMaterial({ color: 0x9a8052, roughness: 1 })
 ];
+const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xc58e70, roughness: 1 });
 const crowd = new THREE.Group();
 scene.add(crowd);
 for (let row = 0; row < 5; row++) {
@@ -147,22 +135,19 @@ for (let row = 0; row < 5; row++) {
   const count = 34 + row * 7;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2;
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
     const person = new THREE.Group();
     const material = crowdMaterials[(i + row * 3) % crowdMaterials.length];
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.48, 5), material);
     body.position.y = 1.15;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshStandardMaterial({ color: 0xc58e70, roughness: 1 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), skinMaterial);
     head.position.y = 1.48;
     person.add(body, head);
-    person.position.set(x, 0.15 + row * 0.22, z);
+    person.position.set(Math.cos(angle) * radius, 0.15 + row * 0.22, Math.sin(angle) * radius);
     person.lookAt(0, 1, 0);
     crowd.add(person);
   }
 }
 
-// Temporary original wrestler silhouettes; rigged models will replace these in a later milestone.
 function createWrestler(primaryColor, secondaryColor, x, z) {
   const group = new THREE.Group();
   const primary = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.48, metalness: 0.08 });
@@ -201,7 +186,6 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 const thunder = createWrestler(0x1976ff, 0x102b64, -1.35, 0.7);
 const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
 
-// Subtle arena motion: slow camera orbit and animated overhead glow.
 const clock = new THREE.Clock();
 function animate() {
   const elapsed = clock.getElapsedTime();
@@ -216,11 +200,9 @@ function animate() {
 animate();
 
 function resize() {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  camera.aspect = width / height;
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(width, height);
+  renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 }
 window.addEventListener('resize', resize);
@@ -228,5 +210,4 @@ window.addEventListener('resize', resize);
 loading?.classList.add('hidden');
 window.setTimeout(() => loading?.remove(), 500);
 
-// Keep references available for the next gameplay milestone without exposing globals.
 console.info('Wrestling Arena: 3D prototype initialized', { scene, camera, renderer, wrestlers: [thunder, titan] });
