@@ -254,6 +254,25 @@ thunder.traverse((part) => {
   }
 });
 
+// Defensive render guard: keep the player wrestler attached to the scene and
+// every body mesh visible, including after browser resize or scene updates.
+function ensureThunderRenderable() {
+  if (thunder.parent !== scene) scene.add(thunder);
+  thunder.visible = true;
+  thunder.traverse((part) => {
+    part.visible = true;
+    if (part.isMesh) {
+      part.frustumCulled = false;
+      part.layers.enable(0);
+      if (Array.isArray(part.material)) {
+        part.material.forEach((material) => { material.visible = true; });
+      } else if (part.material) {
+        part.material.visible = true;
+      }
+    }
+  });
+}
+
 // Player controls: Thunder is player one; Titan is controlled by a simple approach AI.
 const keysDown = new Set();
 const joystick = { active: false, pointerId: null, x: 0, z: 0 };
@@ -679,6 +698,7 @@ if (resumeButton) resumeButton.addEventListener('click', () => setPaused(false))
 restartButtons.forEach((button) => button.addEventListener('click', () => window.location.reload()));
 const clock = new THREE.Clock();
 function animate() {
+  ensureThunderRenderable();
   if (!matchStarted) {
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
