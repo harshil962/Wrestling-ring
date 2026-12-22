@@ -17,6 +17,7 @@
           <span>WRESTLING <b>ARENA</b></span>
         </a>
         <div class="live-indicator"><span></span> ARENA ONLINE</div>
+        <button id="pause-button" class="pause-button" type="button" aria-label="Pause match">PAUSE</button>
       </header>
       <section class="intro" aria-label="Game introduction">
         <p class="eyebrow">THE CROWD IS WAITING</p>
@@ -58,6 +59,16 @@
         <button type="button" data-combat-action="pin"><b>PIN</b><span>P</span></button>
       </div>
       <section id="pin-overlay" class="pin-overlay" aria-live="assertive" hidden><h2 id="pin-title">PIN ATTEMPT!</h2><strong id="pin-count">1</strong><button type="button" data-pin-escape hidden>BREAK THE PIN · TAP!</button></section>
+      <section id="pause-overlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="pause-panel">
+          <p class="pause-eyebrow">MATCH INTERRUPTED</p>
+          <h2 id="pause-title">PAUSED</h2>
+          <p>Your match is safely paused.</p>
+          <button type="button" data-resume>RESUME MATCH</button>
+          <button type="button" data-restart>RESTART MATCH</button>
+          <span>Press ESC to resume</span>
+        </div>
+      </section>
       <div class="bottom-hint">
         <span class="hint-line"></span>
         <span>WRESTLING ARENA · PRE-ALPHA</span>
