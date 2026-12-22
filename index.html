@@ -32,6 +32,24 @@
         </div>
         <span class="touch-label">MOVE</span>
       </div>
+      <section class="match-hud" aria-label="Match health">
+        <div class="fighter-status blue-status">
+          <div class="fighter-name">BLUE THUNDER <span id="thunder-health-text">100 HP</span></div>
+          <div class="health-track"><div id="thunder-health" class="health-fill blue-fill"></div></div>
+        </div>
+        <div class="versus">VS</div>
+        <div class="fighter-status red-status">
+          <div class="fighter-name">RED TITAN <span id="titan-health-text">100 HP</span></div>
+          <div class="health-track"><div id="titan-health" class="health-fill red-fill"></div></div>
+        </div>
+      </section>
+      <div id="combat-message" class="combat-message" aria-live="polite">GET READY TO FIGHT</div>
+      <div class="combat-actions" aria-label="Combat actions">
+        <button type="button" data-combat-action="punch"><b>PUNCH</b><span>J</span></button>
+        <button type="button" data-combat-action="kick"><b>KICK</b><span>K</span></button>
+        <button type="button" data-combat-action="block"><b>BLOCK</b><span>I</span></button>
+        <button type="button" data-combat-action="dodge"><b>DODGE</b><span>SPACE</span></button>
+      </div>
       <div class="bottom-hint">
         <span class="hint-line"></span>
         <span>WRESTLING ARENA · PRE-ALPHA</span>
