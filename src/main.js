@@ -240,8 +240,20 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
   scene.add(group);
   return group;
 }
-const thunder = createWrestler(0x1976ff, 0x102b64, -1.35, 0.7);
+const thunder = createWrestler(0x168bff, 0x092f78, -0.95, 0.45);
 const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
+
+// Keep the player character explicitly renderable. This also prevents Three.js
+// frustum culling from hiding individual body parts during camera follow.
+thunder.visible = true;
+thunder.scale.setScalar(1.08);
+thunder.traverse((part) => {
+  part.visible = true;
+  if (part.isMesh) {
+    part.frustumCulled = false;
+    part.castShadow = true;
+  }
+});
 
 // Player controls: Thunder is player one; Titan is controlled by a simple approach AI.
 const keysDown = new Set();
