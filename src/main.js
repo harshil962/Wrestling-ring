@@ -345,7 +345,15 @@ let playerBlocking = false;
 let playerDodgeTime = 0;
 let playerActionTime = 0;
 let playerAction = '';
-let aiAttackCooldown = 1.8;
+let aiAttackCooldown = 1.15;
+let aiState = 'approach';
+let aiStateTime = 0;
+let aiDecisionTime = 0.5;
+let aiAttackType = '';
+let aiStrafeDirection = 1;
+let titanStamina = 100;
+let titanBlocking = false;
+let titanDodgeTime = 0;
 let playerAttackCooldown = 0;
 let grabCooldown = 0;
 let thunderStamina = 100;
@@ -496,23 +504,39 @@ function finishMatch(message) {
   keysDown.clear();
   playerBlocking = false;
 }
-function performAiAttack() {
-  if (resultShown || titanHealth <= 0) return;
-  aiAttackCooldown = 1.55 + Math.random() * 0.8;
-  if (thunder.position.distanceTo(titan.position) > 2.25) return;
-  if (playerBlocking) {
-    announceCombat('BLOCKED TITAN\'S ATTACK');
-    return;
+function beginAiAttack() {
+  if (resultShown || titanHealth <= 0 || aiState === 'windup' || aiState === 'recover') return;
+  const distance = thunder.position.distanceTo(titan.position);
+  if (distance > 2.55 || titanStamina < 12) return;
+  aiAttackType = Math.random() < 0.58 ? 'punch' : 'kick';
+  const cost = aiAttackType === 'punch' ? 9 : 14;
+  if (titanStamina < cost) { aiState = 'recover'; aiStateTime = 1.1; return; }
+  titanStamina -= cost;
+  aiState = 'windup';
+  aiStateTime = aiAttackType === 'punch' ? 0.34 : 0.48;
+  announceCombat(aiAttackType === 'punch' ? 'TITAN IS WINDING UP A PUNCH!' : 'TITAN IS PREPARING A KICK!');
+}
+function resolveAiAttack() {
+  const distance = thunder.position.distanceTo(titan.position);
+  const reach = aiAttackType === 'punch' ? 2.45 : 2.7;
+  const damage = aiAttackType === 'punch' ? 6 : 10;
+  if (distance > reach) {
+    announceCombat('TITAN MISSED!');
+  } else if (playerBlocking) {
+    announceCombat("BLOCKED TITAN'S ATTACK");
+  } else if (playerDodgeTime > 0) {
+    announceCombat("YOU EVADED TITAN'S ATTACK");
+  } else {
+    thunderHealth = Math.max(0, thunderHealth - damage);
+    thunder.userData.hitFlash = 0.18;
+    announceCombat(aiAttackType === 'punch' ? 'TITAN LANDS A PUNCH!' : 'TITAN LANDS A KICK!');
+    updateHealthUI();
+    if (thunderHealth <= 0) finishMatch('RED TITAN WINS!');
   }
-  if (playerDodgeTime > 0) {
-    announceCombat('YOU EVADED THE ATTACK');
-    return;
-  }
-  thunderHealth = Math.max(0, thunderHealth - 7);
-  thunder.userData.hitFlash = 0.16;
-  announceCombat('TITAN STRIKES!');
-  updateHealthUI();
-  if (thunderHealth <= 0) finishMatch('RED TITAN WINS!');
+  aiState = 'recover';
+  aiStateTime = aiAttackType === 'punch' ? 0.62 : 0.82;
+  aiAttackCooldown = 0.55 + Math.random() * 0.55;
+  aiAttackType = '';
 }
 updateHealthUI();
 updateStaminaUI();
@@ -555,8 +579,50 @@ function animate() {
   if (playerBlocking && !document.querySelector('[data-combat-action="block"]')?.matches(':active')) {
     // Keyboard block is released by keyup; touch block is released by pointerup.
   }
-  aiAttackCooldown -= delta;
-  if (aiAttackCooldown <= 0) performAiAttack();
+  aiAttackCooldown = Math.max(0, aiAttackCooldown - delta);
+  aiDecisionTime -= delta;
+  if (aiStateTime > 0) {
+    aiStateTime = Math.max(0, aiStateTime - delta);
+    if (aiState === 'windup' && aiStateTime <= 0) resolveAiAttack();
+    else if ((aiState === 'recover' || aiState === 'block' || aiState === 'dodge') && aiStateTime <= 0) {
+      aiState = 'approach';
+      titanBlocking = false;
+      titanDodgeTime = 0;
+    }
+  }
+  if (aiDecisionTime <= 0 && !resultShown && aiState !== 'windup' && aiState !== 'recover') {
+    aiDecisionTime = 0.35 + Math.random() * 0.45;
+    const distanceToPlayer = thunder.position.distanceTo(titan.position);
+    const playerThreatening = ['punch', 'kick', 'grab', 'special'].includes(playerAction) && distanceToPlayer < 2.7;
+    if (playerThreatening && Math.random() < 0.22 && titanStamina >= 10) {
+      titanStamina -= 10;
+      if (Math.random() < 0.55) {
+        aiState = 'block';
+        titanBlocking = true;
+        aiStateTime = 0.38 + Math.random() * 0.2;
+      } else {
+        aiState = 'dodge';
+        titanDodgeTime = 0.38;
+        aiStateTime = 0.38;
+        const evade = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
+        const sideStep = new THREE.Vector3(-evade.z, 0, evade.x).multiplyScalar(aiStrafeDirection * 0.72);
+        titan.position.add(sideStep);
+        aiStrafeDirection *= -1;
+      }
+    } else if (titanStamina < 35) {
+      aiState = 'recover';
+      aiStateTime = 0.9;
+    } else if (distanceToPlayer <= 2.55 && aiAttackCooldown <= 0) {
+      beginAiAttack();
+    } else if (distanceToPlayer > 2.55) {
+      aiState = 'approach';
+    } else {
+      aiState = 'circle';
+      if (Math.random() < 0.3) aiStrafeDirection *= -1;
+    }
+  }
+  if (aiState === 'recover' && !resultShown) titanStamina = Math.min(100, titanStamina + 22 * delta);
+  else if (aiState !== 'windup' && aiState !== 'block' && aiState !== 'dodge') titanStamina = Math.min(100, titanStamina + 5 * delta);
 
   if (input.moving && !resultShown) {
     thunder.position.x += input.x * movementSpeed * delta;
@@ -565,13 +631,23 @@ function animate() {
   thunder.position.x = THREE.MathUtils.clamp(thunder.position.x, -arenaLimit, arenaLimit);
   thunder.position.z = THREE.MathUtils.clamp(thunder.position.z, -arenaLimit, arenaLimit);
 
-  // Titan closes the distance but leaves room for future combat interactions.
+  // Titan uses a combat state machine: approach, circle, attack, defend and recover.
   aiDirection.set(thunder.position.x - titan.position.x, 0, thunder.position.z - titan.position.z);
   const distance = aiDirection.length();
-  if (distance > 1.72 && !resultShown) {
+  if (!resultShown && distance > 0.001) {
     aiDirection.normalize();
-    titan.position.addScaledVector(aiDirection, Math.min(1.35 * delta, distance - 1.65));
+    if (aiState === 'approach' && distance > 1.9) {
+      titan.position.addScaledVector(aiDirection, Math.min(1.75 * delta, distance - 1.82));
+    } else if (aiState === 'circle' && distance > 1.75 && distance < 3.0) {
+      const tangent = new THREE.Vector3(-aiDirection.z, 0, aiDirection.x).multiplyScalar(aiStrafeDirection);
+      titan.position.addScaledVector(tangent, 0.72 * delta);
+      if (distance > 2.45) titan.position.addScaledVector(aiDirection, 0.65 * delta);
+    } else if (aiState === 'circle' && distance >= 3.0) {
+      aiState = 'approach';
+    }
   }
+  titan.position.x = THREE.MathUtils.clamp(titan.position.x, -arenaLimit, arenaLimit);
+  titan.position.z = THREE.MathUtils.clamp(titan.position.z, -arenaLimit, arenaLimit);
 
   playerDirection.set(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z);
   if (playerDirection.lengthSq() > 0.001) thunder.rotation.y = Math.atan2(playerDirection.x, playerDirection.z);
@@ -582,6 +658,13 @@ function animate() {
     playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'special' ? -1.65 : playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
     playerParts.arms[1].rotation.x = (playerAction === 'grab' || playerAction === 'special') && playerActionTime > 0 ? -1.35 : (playerBlocking ? -0.75 : 0);
     playerParts.torso.rotation.x = playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : 0;
+  }
+  if (titanParts) {
+    const attacking = aiState === 'windup';
+    const guarding = aiState === 'block';
+    titanParts.arms[0].rotation.x = attacking ? -1.05 : guarding ? -0.82 : aiState === 'dodge' ? 0.35 : 0;
+    titanParts.arms[1].rotation.x = attacking && aiAttackType === 'kick' ? -0.45 : guarding ? -0.82 : 0;
+    titanParts.torso.rotation.x = aiState === 'dodge' ? 0.22 : attacking ? -0.12 : 0;
   }
   if (titanParts && titan.userData.hitFlash > 0) {
     titan.userData.hitFlash = Math.max(0, titan.userData.hitFlash - delta);
