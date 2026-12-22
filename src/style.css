@@ -166,6 +166,9 @@ h1 span { color: #ff4054; }
 }
 
 
+/* Gameplay view: keep the old title treatment from covering the live match. */
+.intro { display: none; }
+
 /* Match HUD and combat action controls */
 .match-hud {
   position: absolute; z-index: 4; top: max(78px, calc(env(safe-area-inset-top) + 62px));
