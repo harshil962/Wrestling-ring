@@ -286,6 +286,7 @@ const cameraTarget = new THREE.Vector3();
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
+  if (isPaused) return;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
     event.preventDefault();
     keysDown.add(key);
@@ -432,7 +433,14 @@ function setPaused(paused) {
     pauseButton.textContent = isPaused ? 'RESUME' : 'PAUSE';
     pauseButton.setAttribute('aria-label', isPaused ? 'Resume match' : 'Pause match');
   }
-  if (isPaused) keysDown.clear();
+  if (isPaused) {
+    keysDown.clear();
+    playerBlocking = false;
+    joystick.active = false;
+    joystick.x = 0;
+    joystick.z = 0;
+    if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+  }
 }
 
 function updateHealthUI() {
