@@ -221,13 +221,14 @@ window.addEventListener('keyup', (event) => {
 });
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  if (['j', 'k', 'i', 'l', ' '].includes(key)) event.preventDefault();
+  if (['j', 'k', 'i', 'l', 'u', ' '].includes(key)) event.preventDefault();
   if (event.repeat) return;
   if (key === 'j') triggerPlayerAction('punch');
   if (key === 'k') triggerPlayerAction('kick');
   if (key === 'l') triggerPlayerAction('grab');
   if (key === 'i') triggerPlayerAction('block');
   if (key === ' ') triggerPlayerAction('dodge');
+  if (key === 'u') triggerPlayerAction('special');
 });
 window.addEventListener('blur', () => keysDown.clear());
 
@@ -301,6 +302,8 @@ let playerAttackCooldown = 0;
 let grabCooldown = 0;
 let thunderStamina = 100;
 const maxStamina = 100;
+let powerMeter = 0;
+const maxPower = 100;
 let resultShown = false;
 
 const thunderHealthBar = document.querySelector('#thunder-health');
@@ -310,6 +313,8 @@ const titanHealthText = document.querySelector('#titan-health-text');
 const combatMessage = document.querySelector('#combat-message');
 const thunderStaminaBar = document.querySelector('#thunder-stamina');
 const thunderStaminaText = document.querySelector('#thunder-stamina-text');
+const thunderPowerBar = document.querySelector('#thunder-power');
+const thunderPowerText = document.querySelector('#thunder-power-text');
 const combatButtons = document.querySelectorAll('[data-combat-action]');
 
 function updateHealthUI() {
@@ -321,6 +326,17 @@ function updateHealthUI() {
 function updateStaminaUI() {
   if (thunderStaminaBar) thunderStaminaBar.style.width = `${thunderStamina}%`;
   if (thunderStaminaText) thunderStaminaText.textContent = `${Math.round(thunderStamina)} STAMINA`;
+}
+function updatePowerUI() {
+  if (thunderPowerBar) thunderPowerBar.style.width = `${powerMeter}%`;
+  if (thunderPowerText) thunderPowerText.textContent = powerMeter >= maxPower ? 'SPECIAL READY' : `POWER ${Math.round(powerMeter)}%`;
+  const specialButton = document.querySelector('[data-combat-action="special"]');
+  if (specialButton) specialButton.disabled = powerMeter < maxPower || resultShown;
+}
+function addPower(amount) {
+  powerMeter = Math.min(maxPower, powerMeter + amount);
+  updatePowerUI();
+  if (powerMeter >= maxPower) announceCombat('SPECIAL MOVE READY!');
 }
 function spendStamina(amount) {
   if (thunderStamina < amount) {
@@ -357,6 +373,34 @@ function triggerPlayerAction(action) {
     announceCombat('DODGE!');
     return;
   }
+  if (action === 'special') {
+    if (powerMeter < maxPower || playerAttackCooldown > 0) {
+      announceCombat(powerMeter < maxPower ? 'BUILD POWER WITH SUCCESSFUL HITS' : 'WAIT FOR YOUR NEXT MOVE');
+      return;
+    }
+    powerMeter = 0;
+    updatePowerUI();
+    playerAttackCooldown = 1.05;
+    playerAction = 'special';
+    playerActionTime = 0.62;
+    const specialDistance = thunder.position.distanceTo(titan.position);
+    if (specialDistance <= 3.15) {
+      titanHealth = Math.max(0, titanHealth - 32);
+      const blastDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
+      if (blastDirection.lengthSq() < 0.01) blastDirection.set(0, 0, 1);
+      titan.position.addScaledVector(blastDirection, 1.15);
+      titan.position.x = THREE.MathUtils.clamp(titan.position.x, -arenaLimit, arenaLimit);
+      titan.position.z = THREE.MathUtils.clamp(titan.position.z, -arenaLimit, arenaLimit);
+      titan.userData.hitFlash = 0.5;
+      thunder.userData.hitFlash = 0.28;
+      announceCombat('THUNDER STRIKE! -32 HP');
+      updateHealthUI();
+      if (titanHealth <= 0) finishMatch('BLUE THUNDER WINS!');
+    } else {
+      announceCombat('SPECIAL MISSED — MOVE CLOSER');
+    }
+    return;
+  }
   if (action === 'grab') {
     if (grabCooldown > 0 || !spendStamina(18)) return;
     grabCooldown = 1.25;
@@ -365,6 +409,7 @@ function triggerPlayerAction(action) {
     const grabDistance = thunder.position.distanceTo(titan.position);
     if (grabDistance <= 2.65) {
       titanHealth = Math.max(0, titanHealth - 18);
+      addPower(22);
       const throwDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
       if (throwDirection.lengthSq() < 0.01) throwDirection.set(0, 0, 1);
       titan.position.addScaledVector(throwDirection, 0.72);
@@ -388,6 +433,7 @@ function triggerPlayerAction(action) {
   if (distance <= (action === 'punch' ? 2.35 : 2.65)) {
     const damage = action === 'punch' ? 9 : 14;
     titanHealth = Math.max(0, titanHealth - damage);
+    addPower(action === 'punch' ? 12 : 18);
     titan.userData.hitFlash = 0.16;
     announceCombat(action === 'punch' ? 'PUNCH CONNECTED!' : 'KICK CONNECTED!');
     updateHealthUI();
@@ -422,6 +468,7 @@ function performAiAttack() {
 }
 updateHealthUI();
 updateStaminaUI();
+updatePowerUI();
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
@@ -483,9 +530,9 @@ function animate() {
   const playerParts = thunder.userData.combatParts;
   const titanParts = titan.userData.combatParts;
   if (playerParts) {
-    const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab';
-    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
-    playerParts.arms[1].rotation.x = playerAction === 'grab' && playerActionTime > 0 ? -1.25 : (playerBlocking ? -0.75 : 0);
+    const activeAttack = playerAction === 'punch' || playerAction === 'kick' || playerAction === 'grab' || playerAction === 'special';
+    playerParts.arms[0].rotation.x = activeAttack && playerActionTime > 0 ? (playerAction === 'special' ? -1.65 : playerAction === 'grab' ? -1.25 : -1.0) : (playerBlocking ? -0.75 : 0);
+    playerParts.arms[1].rotation.x = (playerAction === 'grab' || playerAction === 'special') && playerActionTime > 0 ? -1.35 : (playerBlocking ? -0.75 : 0);
     playerParts.torso.rotation.x = playerAction === 'dodge' && playerDodgeTime > 0 ? 0.28 : 0;
   }
   if (titanParts && titan.userData.hitFlash > 0) {
