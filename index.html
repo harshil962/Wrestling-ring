@@ -55,7 +55,7 @@
         <article class="fighter-card red-status">
           <div class="fighter-data">
             <div class="fighter-topline"><span class="fighter-side">CPU · RIVAL</span><span class="fighter-hp" id="titan-health-text">100 HP</span></div>
-            <div class="fighter-name">RED TITAN</div>
+            <div class="fighter-name" data-rival-name>RED TITAN</div>
             <div class="meter-label"><span>HEALTH</span><span>100%</span></div>
             <div class="health-track"><div id="titan-health" class="health-fill red-fill"></div></div>
             <div class="meter-label stamina-caption"><span>STAMINA</span><span id="titan-stamina-text">100%</span></div>
@@ -82,6 +82,15 @@
           <h2 id="start-title">READY TO <span>FIGHT?</span></h2>
           <p>Take control of Blue Thunder. Defeat Red Titan and claim the ring.</p>
           <div class="start-controls"><span><b>WASD</b> MOVE</span><span><b>J</b> PUNCH</span><span><b>K</b> KICK</span><span><b>L</b> GRAB</span><span><b>I</b> BLOCK</span><span><b>SPACE</b> DODGE</span><span><b>U</b> SPECIAL</span><span><b>P</b> PIN</span><span><b>TOUCH</b> ON-SCREEN BUTTONS</span></div>
+          <section class="opponent-select" aria-label="Choose your opponent">
+            <div class="opponent-select-heading"><span>CHOOSE YOUR RIVAL</span><small>UNLOCK MORE AS YOU LEVEL UP</small></div>
+            <div class="opponent-grid">
+              <button type="button" class="opponent-card" data-opponent="red-titan"><strong>RED TITAN</strong><span data-opponent-status>UNLOCKED</span></button>
+              <button type="button" class="opponent-card" data-opponent="iron-beast"><strong>IRON BEAST</strong><span data-opponent-status>LOCKED · LEVEL 3</span></button>
+              <button type="button" class="opponent-card" data-opponent="shadow-crusher"><strong>SHADOW CRUSHER</strong><span data-opponent-status>LOCKED · LEVEL 5</span></button>
+              <button type="button" class="opponent-card" data-opponent="the-champion"><strong>THE CHAMPION</strong><span data-opponent-status>LOCKED · LEVEL 10</span></button>
+            </div>
+          </section>
           <section class="career-profile" aria-label="Career profile">
             <div class="career-profile-heading"><span>YOUR CAREER</span><strong>LEVEL <b data-career-level>1</b></strong></div>
             <div class="career-profile-stats">
