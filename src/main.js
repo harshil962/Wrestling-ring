@@ -242,15 +242,22 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 }
 const thunder = createWrestler(0x168bff, 0x092f78, -0.95, 0.45);
 const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
-// Temporary diagnostic marker: confirms Blue Thunder's world position and visibility.
-const thunderMarker = new THREE.Mesh(
-  new THREE.SphereGeometry(0.32, 16, 12),
+// Diagnostic beacon independent of the wrestler hierarchy.
+const thunderMarker = new THREE.Group();
+const markerOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.48, 20, 16),
   new THREE.MeshBasicMaterial({ color: 0x00ffff, depthTest: false })
 );
-thunderMarker.position.set(0, 3.75, 0);
+const markerBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.055, 0.055, 2.2, 10),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff, depthTest: false })
+);
+markerOrb.position.y = 3.0;
+markerBeam.position.y = 1.65;
+thunderMarker.add(markerOrb, markerBeam);
 thunderMarker.renderOrder = 999;
-thunderMarker.frustumCulled = false;
-thunder.add(thunderMarker);
+thunderMarker.traverse((part) => { if (part.isMesh) part.frustumCulled = false; });
+scene.add(thunderMarker);
 
 
 // Keep the player character explicitly renderable. This also prevents Three.js
@@ -803,6 +810,8 @@ function animate() {
   camera.position.lerp(desiredCamera, 1 - Math.exp(-3.2 * delta));
   camera.lookAt(cameraTarget);
 
+  // Keep the beacon at Thunder's actual world position, outside his model hierarchy.
+  thunderMarker.position.set(thunder.position.x, thunder.position.y, thunder.position.z);
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
