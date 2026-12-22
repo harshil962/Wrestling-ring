@@ -1,0 +1,232 @@
+import * as THREE from 'three';
+import './style.css';
+
+const canvas = document.querySelector('#game-canvas');
+const loading = document.querySelector('#loading');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c16);
+scene.fog = new THREE.Fog(0x080c16, 18, 46);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(10, 8.5, 13);
+camera.lookAt(0, 2.1, 0);
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+scene.add(new THREE.HemisphereLight(0x9bb8e8, 0x17101d, 1.5));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.7);
+keyLight.position.set(-5, 13, 7);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.left = -12;
+keyLight.shadow.camera.right = 12;
+keyLight.shadow.camera.top = 12;
+keyLight.shadow.camera.bottom = -12;
+scene.add(keyLight);
+
+function addSpot(x, z, color, intensity = 900) {
+  const light = new THREE.SpotLight(color, intensity, 28, Math.PI / 5, 0.55, 1.2);
+  light.position.set(x, 11, z);
+  light.target.position.set(0, 0, 0);
+  light.castShadow = false;
+  scene.add(light, light.target);
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 12, 8),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  glow.position.set(x, 10.9, z);
+  scene.add(glow);
+}
+addSpot(-7, -5, 0x6b8fff, 1100);
+addSpot(7, -4, 0xff526c, 1250);
+addSpot(-6, 6, 0x9e6bff, 850);
+addSpot(6, 6, 0xffffff, 950);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(70, 70),
+  new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.94, metalness: 0.05 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.12;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const ring = new THREE.Group();
+scene.add(ring);
+
+const mat = new THREE.MeshStandardMaterial({ color: 0x252f49, roughness: 0.82 });
+const apronMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.68, metalness: 0.12 });
+const redMat = new THREE.MeshStandardMaterial({ color: 0xff344f, roughness: 0.38, metalness: 0.18 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x151c2d, roughness: 0.45, metalness: 0.25 });
+const ropeMat = new THREE.MeshStandardMaterial({ color: 0xe8edf7, roughness: 0.34, metalness: 0.2 });
+
+const platform = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.48, 9.4), apronMat);
+platform.position.y = 0.28;
+platform.castShadow = true;
+platform.receiveShadow = true;
+ring.add(platform);
+
+const matMesh = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.12, 8.9), mat);
+matMesh.position.y = 0.58;
+matMesh.receiveShadow = true;
+ring.add(matMesh);
+
+const centerMark = new THREE.Mesh(
+  new THREE.RingGeometry(1.45, 1.52, 64),
+  new THREE.MeshBasicMaterial({ color: 0x53617e, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+);
+centerMark.rotation.x = -Math.PI / 2;
+centerMark.position.y = 0.647;
+ring.add(centerMark);
+
+const ringSize = 4.35;
+const postPositions = [
+  [-ringSize, -ringSize], [ringSize, -ringSize],
+  [-ringSize, ringSize], [ringSize, ringSize]
+];
+
+for (const [x, z] of postPositions) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 3.25, 12), darkMat);
+  post.position.set(x, 2.15, z);
+  post.castShadow = true;
+  ring.add(post);
+
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), redMat);
+  cap.position.set(x, 3.82, z);
+  ring.add(cap);
+
+  for (let level = 0; level < 3; level++) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.32, 0.28), redMat);
+    pad.position.set(x * 0.91, 1.2 + level * 0.75, z * 0.91);
+    pad.lookAt(0, pad.position.y, 0);
+    ring.add(pad);
+  }
+}
+
+function addRope(start, end, y) {
+  const a = new THREE.Vector3(...start, y);
+  const b = new THREE.Vector3(...end, y);
+  const direction = new THREE.Vector3().subVectors(b, a);
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, direction.length(), 8), ropeMat);
+  rope.position.copy(a).add(b).multiplyScalar(0.5);
+  rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  rope.castShadow = true;
+  ring.add(rope);
+}
+for (const y of [1.45, 2.2, 2.95]) {
+  addRope([-ringSize, 0], [ringSize, 0], y);
+  addRope([ringSize, 0], [-ringSize, 0], y);
+  addRope([0, -ringSize], [0, ringSize], y);
+  addRope([0, ringSize], [0, -ringSize], y);
+}
+
+// Simple stadium seating: repeated low-poly audience silhouettes.
+const crowdMaterials = [
+  new THREE.MeshStandardMaterial({ color: 0x35435f, roughness: 1 }),
+  new THREE.MeshStandardMaterial({ color: 0x8b3448, roughness: 1 }),
+  new THREE.MeshStandardMaterial({ color: 0x315c78, roughness: 1 }),
+  new THREE.MeshStandardMaterial({ color: 0x9a8052, roughness: 1 })
+];
+const crowd = new THREE.Group();
+scene.add(crowd);
+for (let row = 0; row < 5; row++) {
+  const radius = 7.1 + row * 1.05;
+  const count = 34 + row * 7;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    const person = new THREE.Group();
+    const material = crowdMaterials[(i + row * 3) % crowdMaterials.length];
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.48, 5), material);
+    body.position.y = 1.15;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshStandardMaterial({ color: 0xc58e70, roughness: 1 }));
+    head.position.y = 1.48;
+    person.add(body, head);
+    person.position.set(x, 0.15 + row * 0.22, z);
+    person.lookAt(0, 1, 0);
+    crowd.add(person);
+  }
+}
+
+// Temporary original wrestler silhouettes; rigged models will replace these in a later milestone.
+function createWrestler(primaryColor, secondaryColor, x, z) {
+  const group = new THREE.Group();
+  const primary = new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.48, metalness: 0.08 });
+  const secondary = new THREE.MeshStandardMaterial({ color: secondaryColor, roughness: 0.55 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xb98262, roughness: 0.8 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.78, 5, 10), primary);
+  torso.position.y = 1.75;
+  torso.castShadow = true;
+  group.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), skin);
+  head.position.y = 2.62;
+  head.castShadow = true;
+  group.add(head);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.16, 12), secondary);
+  belt.position.y = 1.27;
+  group.add(belt);
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.58, 4, 8), skin);
+    arm.position.set(side * 0.62, 1.86, 0);
+    arm.rotation.z = side * -0.22;
+    arm.castShadow = true;
+    group.add(arm);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.58, 4, 8), secondary);
+    leg.position.set(side * 0.23, 0.55, 0);
+    leg.castShadow = true;
+    group.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.48), darkMat);
+    boot.position.set(side * 0.23, 0.13, 0.08);
+    group.add(boot);
+  }
+  group.position.set(x, 0.66, z);
+  group.lookAt(0, 0.66, 0);
+  scene.add(group);
+  return group;
+}
+const thunder = createWrestler(0x1976ff, 0x102b64, -1.35, 0.7);
+const titan = createWrestler(0xd9364d, 0x601728, 1.35, -0.7);
+
+// Subtle arena motion: slow camera orbit and animated overhead glow.
+const clock = new THREE.Clock();
+function animate() {
+  const elapsed = clock.getElapsedTime();
+  camera.position.x = 10 + Math.sin(elapsed * 0.12) * 0.55;
+  camera.position.z = 13 + Math.cos(elapsed * 0.12) * 0.35;
+  camera.lookAt(0, 2.0, 0);
+  thunder.rotation.y = 0.18 + Math.sin(elapsed * 0.8) * 0.035;
+  titan.rotation.y = Math.PI + 0.18 - Math.sin(elapsed * 0.8) * 0.035;
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+function resize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+}
+window.addEventListener('resize', resize);
+
+loading?.classList.add('hidden');
+window.setTimeout(() => loading?.remove(), 500);
+
+// Keep references available for the next gameplay milestone without exposing globals.
+console.info('Wrestling Arena: 3D prototype initialized', { scene, camera, renderer, wrestlers: [thunder, titan] });
