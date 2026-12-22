@@ -299,6 +299,8 @@ let playerAction = '';
 let aiAttackCooldown = 1.8;
 let playerAttackCooldown = 0;
 let grabCooldown = 0;
+let thunderStamina = 100;
+const maxStamina = 100;
 let resultShown = false;
 
 const thunderHealthBar = document.querySelector('#thunder-health');
@@ -306,6 +308,8 @@ const titanHealthBar = document.querySelector('#titan-health');
 const thunderHealthText = document.querySelector('#thunder-health-text');
 const titanHealthText = document.querySelector('#titan-health-text');
 const combatMessage = document.querySelector('#combat-message');
+const thunderStaminaBar = document.querySelector('#thunder-stamina');
+const thunderStaminaText = document.querySelector('#thunder-stamina-text');
 const combatButtons = document.querySelectorAll('[data-combat-action]');
 
 function updateHealthUI() {
@@ -314,12 +318,26 @@ function updateHealthUI() {
   if (thunderHealthText) thunderHealthText.textContent = `${thunderHealth} HP`;
   if (titanHealthText) titanHealthText.textContent = `${titanHealth} HP`;
 }
+function updateStaminaUI() {
+  if (thunderStaminaBar) thunderStaminaBar.style.width = `${thunderStamina}%`;
+  if (thunderStaminaText) thunderStaminaText.textContent = `${Math.round(thunderStamina)} STAMINA`;
+}
+function spendStamina(amount) {
+  if (thunderStamina < amount) {
+    announceCombat('LOW STAMINA — REST TO RECOVER');
+    return false;
+  }
+  thunderStamina = Math.max(0, thunderStamina - amount);
+  updateStaminaUI();
+  return true;
+}
 function announceCombat(message) {
   if (combatMessage) combatMessage.textContent = message;
 }
 function triggerPlayerAction(action) {
   if (resultShown) return;
   if (action === 'block') {
+    if (thunderStamina <= 0) { announceCombat('LOW STAMINA — REST TO RECOVER'); return; }
     playerBlocking = true;
     playerAction = 'block';
     playerActionTime = 0.18;
@@ -327,7 +345,7 @@ function triggerPlayerAction(action) {
     return;
   }
   if (action === 'dodge') {
-    if (playerDodgeTime > 0 || playerAttackCooldown > 0) return;
+    if (playerDodgeTime > 0 || playerAttackCooldown > 0 || !spendStamina(10)) return;
     playerDodgeTime = 0.42;
     playerAction = 'dodge';
     playerActionTime = 0.42;
@@ -340,7 +358,7 @@ function triggerPlayerAction(action) {
     return;
   }
   if (action === 'grab') {
-    if (grabCooldown > 0) return;
+    if (grabCooldown > 0 || !spendStamina(18)) return;
     grabCooldown = 1.25;
     playerAction = 'grab';
     playerActionTime = 0.38;
@@ -362,6 +380,7 @@ function triggerPlayerAction(action) {
     return;
   }
   if (!['punch', 'kick'].includes(action) || playerAttackCooldown > 0) return;
+  if (!spendStamina(action === 'punch' ? 7 : 12)) return;
   playerAttackCooldown = action === 'punch' ? 0.48 : 0.78;
   playerAction = action;
   playerActionTime = 0.22;
@@ -402,6 +421,7 @@ function performAiAttack() {
   if (thunderHealth <= 0) finishMatch('RED TITAN WINS!');
 }
 updateHealthUI();
+updateStaminaUI();
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
@@ -423,6 +443,17 @@ function animate() {
   const input = getPlayerInput();
   playerAttackCooldown = Math.max(0, playerAttackCooldown - delta);
   grabCooldown = Math.max(0, grabCooldown - delta);
+  if (playerBlocking) {
+    thunderStamina = Math.max(0, thunderStamina - 14 * delta);
+    if (thunderStamina <= 0) {
+      playerBlocking = false;
+      if (playerAction === 'block') playerAction = '';
+      announceCombat('EXHAUSTED — BLOCK RELEASED');
+    }
+  } else if (!resultShown) {
+    thunderStamina = Math.min(maxStamina, thunderStamina + 9 * delta);
+  }
+  updateStaminaUI();
   playerActionTime = Math.max(0, playerActionTime - delta);
   playerDodgeTime = Math.max(0, playerDodgeTime - delta);
   if (playerActionTime <= 0 && playerAction !== 'block') playerAction = '';
