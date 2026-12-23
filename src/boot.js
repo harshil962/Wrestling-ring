@@ -13,19 +13,19 @@ const SAVE_KEYS = [
 async function bootGame() {
   try {
     await bridge.initialize();
-    bridge.platform.setLoadingProgress(20);
+    bridge.setGameLoadingProgress(20);
 
     // Read every player-progress key together before importing the game engine.
     const savedValues = await bridge.storage.get(SAVE_KEYS);
     initializeSaveStore(bridge, SAVE_KEYS, savedValues);
-    bridge.platform.setLoadingProgress(65);
+    bridge.setGameLoadingProgress(65);
 
     const language = bridge.platform.language;
     document.documentElement.lang = language || 'en';
 
     // The game module creates the scene and renders its first frame during import.
     await import('./main.js');
-    bridge.platform.setLoadingProgress(100);
+    bridge.setGameLoadingProgress(100);
 
     await bridge.platform.sendMessage('game_ready');
   } catch (error) {
