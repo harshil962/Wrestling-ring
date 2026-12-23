@@ -1,0 +1,16 @@
+These audio files are from Kenney's CC0 asset packs and are used under CC0:
+
+- Impact Sounds: https://kenney.nl/assets/impact-sounds
+  - impactPunch_medium_000.ogg -> punch-1.ogg
+  - impactPunch_medium_001.ogg -> punch-2.ogg
+  - impactPunch_heavy_000.ogg -> kick-heavy.ogg
+  - impactSoft_heavy_000.ogg -> throw-heavy.ogg
+- Interface Sounds: https://kenney.nl/assets/interface-sounds
+  - click_001.ogg -> ui-click.ogg
+  - select_001.ogg -> ui-select.ogg
+  - confirmation_001.ogg -> ui-confirm.ogg
+- Music Jingles, Hit jingles:
+  - jingles_HIT15.ogg -> match-win.ogg
+  - jingles_HIT11.ogg -> match-loss.ogg
+
+The short jingles are used only for match results, not as background music.

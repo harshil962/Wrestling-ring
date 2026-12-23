@@ -8,10 +8,11 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 - Two original wrestlers: Blue Thunder (player) and Red Titan (AI opponent)
 - Quick Match mode plus an eight-wrestler, single-elimination Championship Tournament
 - Seven original tournament rivals; CPU-only bracket bouts are simulated while you play Blue Thunder's quarterfinal, semifinal, and final
-- Tournament bracket and round progress saved in browser storage so an unfinished tournament can be resumed after a refresh
+- Tournament bracket and round progress saved through Playgama Bridge so an unfinished tournament can be resumed after a refresh
+- Existing localStorage progress is imported into Bridge storage when the corresponding Bridge key is empty
 - Career XP and match records are awarded after each played tournament bout
-- Desktop movement with WASD or arrow keys
-- Mobile/tablet movement with a virtual joystick
+- Desktop movement with WASD or arrow keys and keyboard-only hints
+- Mobile/tablet movement with a virtual joystick and touch-only hints
 - Punch, kick, grab & throw, block, and dodge combat actions
 - Health and stamina bars, stamina costs/regeneration, hit feedback, AI counterattacks, and knockout win conditions
 - Responsive match HUD and touch action buttons
@@ -54,13 +55,19 @@ npm run build
 npm run preview
 ```
 
-The Vite build uses relative asset paths for static HTML5 hosting. The Playgama Bridge Vite plugin loads the recommended stable SDK from its CDN and includes a local fallback in the build. Put the generated `dist/` contents at the ZIP root so `index.html` and `playgama-bridge-config.json` are at the root.
+The Vite build uses relative asset paths for static HTML5 hosting. The Playgama Bridge Vite plugin loads the stable SDK and includes its local fallback in the build. Create the production archives with:
+
+```bash
+npm run package
+```
+
+The script packages `dist/` contents directly at the ZIP root, writes forward-slash entry paths, and verifies the Bridge SDK, config, and referenced assets. `wrestling-arena-playgama.zip` is the canonical archive; `wrestling-arena-playgama-sdk.zip` is an identical compatibility copy.
 
 ## Platform targets
 
-This project targets **Playgama** and **CrazyGames** through Playgama Bridge. Before submission, test each platform's current SDK lifecycle, audio mute/pause behavior, save support where applicable, device support, archive limits, and QA process. Keep platform adapters separate from the shared game engine.
+This project targets **Playgama** and **CrazyGames** through Playgama Bridge. Bridge initialization, progress storage, loading/lifecycle messages, pause state, audio state, and interstitial ads are handled before or during gameplay as appropriate. No separate CrazyGames SDK is bundled; Bridge's CrazyGames adapter handles its supported platform calls, avoiding duplicate SDK initialization.
 
-Do not add external advertising. Use only platform-approved monetization integrations if/when the game is eligible.
+Combat, interface, and short result-jingle audio uses Kenney CC0 assets documented in [public/audio/CREDITS.txt](public/audio/CREDITS.txt). Playback is lazy and pooled, the mute preference is stored separately as `wrestlingArenaMuted`, and user mute remains independent from Playgama's audio setting. No background music is included.
 
 ## Original content
 
@@ -68,4 +75,4 @@ All characters, names, visuals, sounds, and branding should remain original. Do 
 
 ## Development workflow
 
-After each milestone, inspect the changed files, run the local preview, test desktop/mobile/tablet controls, run `npm run build`, and fix issues before continuing.
+Run `npm test`, syntax-check the JavaScript entry points with `node --check`, and use `npm run package` for a release build. Test the final archive with each platform's preview/QA tools before submission; local preview cannot validate a live platform account or ad inventory.

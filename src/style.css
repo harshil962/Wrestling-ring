@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 html, body, #app { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; }
 html { background: #080c16; }
-body { min-width: 320px; min-height: 100dvh; overscroll-behavior: none; }
+body { min-width: 0; min-height: 100dvh; overscroll-behavior: none; }
 #app { position: relative; isolation: isolate; width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; background: #080c16; }
 #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .vignette {
@@ -19,16 +19,17 @@ body { min-width: 320px; min-height: 100dvh; overscroll-behavior: none; }
 .topbar {
   position: absolute; z-index: 18; top: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
   padding: max(20px, env(safe-area-inset-top)) clamp(20px, 5vw, 76px) 20px;
 }
-.brand { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-size: 12px; letter-spacing: .19em; font-weight: 700; }
+.brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; flex-shrink: 0; color: #fff; text-decoration: none; font-size: 12px; letter-spacing: .19em; font-weight: 700; white-space: nowrap; }
 .brand b { color: #ff3e50; }
 .brand-mark {
   width: 34px; height: 34px; display: grid; place-items: center;
   background: #ff3e50; color: white; font: 900 23px 'Barlow Condensed', sans-serif;
   transform: skew(-8deg);
 }
-.live-indicator { color: #c4cad7; font-size: 10px; letter-spacing: .16em; font-weight: 700; }
+.live-indicator { flex-shrink: 0; color: #c4cad7; font-size: 10px; letter-spacing: .16em; font-weight: 700; white-space: nowrap; }
 .live-indicator span, .status-pill span { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #62e6a5; box-shadow: 0 0 12px #62e6a5; }
 .intro {
   position: absolute; z-index: 2; top: 50%; left: clamp(22px, 9vw, 140px);
@@ -244,7 +245,10 @@ h1 span { color: #ff4054; }
   letter-spacing: .14em;
   cursor: pointer;
   touch-action: manipulation;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
+.audio-toggle[aria-pressed="true"] { border-color: rgba(255,120,130,.65); background: rgba(95,18,31,.7); }
 .pause-button:active { transform: scale(.97); }
 .pause-overlay {
   position: absolute;
@@ -311,7 +315,7 @@ h1 span { color: #ff4054; }
 /* Match start gate: keep the fighters at full health until the player starts. */
 .start-overlay {
   position: absolute;
-  z-index: 19;
+  z-index: 17;
   inset: 0;
   display: grid;
   place-items: center;
@@ -387,7 +391,7 @@ h1 span { color: #ff4054; }
 
 /* Versus-style fighter HUD refresh: matching panels for both competitors. */
 .match-hud {
-  top: max(20px, env(safe-area-inset-top));
+  top: max(82px, calc(env(safe-area-inset-top) + 74px));
   width: min(920px, calc(100% - 40px));
   grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
   gap: 12px;
@@ -425,9 +429,9 @@ h1 span { color: #ff4054; }
 .rival-status span { color:#ff7788; margin-left:5px; }
 .versus { width:34px; height:34px; display:grid; place-items:center; border:1px solid rgba(255,91,112,.5); border-radius:50%; background:rgba(255,53,80,.1); color:#ff7182; font:900 13px 'Barlow Condensed',Impact,sans-serif; box-shadow:0 0 18px rgba(255,53,80,.12); }
 .versus span { color:inherit; }
-.combat-message { top:calc(max(20px, env(safe-area-inset-top)) + 112px); }
+.combat-message { top:calc(max(82px, env(safe-area-inset-top) + 74px) + 155px); }
 @media (max-width: 640px) {
-  .match-hud { top:max(10px, env(safe-area-inset-top)); width:calc(100% - 16px); grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); gap:5px; padding:8px 7px; border-radius:12px; }
+  .match-hud { top:max(66px, calc(env(safe-area-inset-top) + 60px)); width:calc(100% - 16px); grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr); gap:5px; padding:8px 7px; border-radius:12px; }
   .fighter-card { gap:5px; }
   .fighter-avatar { flex-basis:30px; width:30px; height:36px; border-radius:8px; font-size:13px; }
   .fighter-name { font-size:clamp(10px, 3vw, 14px); letter-spacing:.02em; margin:3px 0 5px; }
@@ -439,7 +443,7 @@ h1 span { color: #ff4054; }
   .rival-status { margin-top:5px; font-size:5px; letter-spacing:.06em; }
   .versus { width:24px; height:24px; font-size:10px; }
   .power-label { font-size:5px; }
-  .combat-message { top:calc(max(10px, env(safe-area-inset-top)) + 105px); }
+  .combat-message { top:calc(max(66px, calc(env(safe-area-inset-top) + 60px)) + 127px); }
 }
 @media (max-width: 360px) {
   .fighter-avatar { display:none; }
@@ -447,8 +451,8 @@ h1 span { color: #ff4054; }
   .fighter-name { font-size:10px; }
 }
 @media (min-width: 641px) and (max-width: 1024px) {
-  .match-hud { top:max(16px, env(safe-area-inset-top)); width:calc(100% - 32px); }
-  .combat-message { top:132px; }
+  .match-hud { top:max(82px, calc(env(safe-area-inset-top) + 74px)); width:calc(100% - 32px); }
+  .combat-message { top:calc(max(82px, calc(env(safe-area-inset-top) + 74px)) + 155px); }
 }
 
 
@@ -852,4 +856,49 @@ h1 span { color: #ff4054; }
   .tournament-statistics { padding: 9px; }
   .tournament-statistics-grid { gap: 4px; }
   .tournament-statistics-grid span { font-size: 5px; }
+}
+
+html[data-input-mode="keyboard"] .touch-controls { display: none !important; }
+html[data-input-mode="keyboard"] .desktop-controls { display: block; }
+html[data-input-mode="keyboard"] .start-controls span:last-child { display: none; }
+html[data-input-mode="touch"] .touch-controls { display: grid; }
+html[data-input-mode="touch"] .desktop-controls { display: none; }
+html[data-input-mode="touch"] .start-controls span:not(:last-child) { display: none; }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { padding: 8px 14px; }
+  .brand-mark { width: 28px; height: 28px; font-size: 19px; }
+  .match-hud {
+    top: max(52px, calc(env(safe-area-inset-top) + 46px));
+    padding: 6px;
+    gap: 4px;
+  }
+  .fighter-card { gap: 5px; }
+  .fighter-avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: 12px; }
+  .career-mini,
+  .rival-status { display: none; }
+  .fighter-name { margin: 2px 0 3px; font-size: 13px; }
+  .meter-label { margin: 2px 0; }
+  .stamina-track { margin-top: 0; }
+  .versus { width: 24px; height: 24px; }
+  .combat-message { top: calc(max(52px, env(safe-area-inset-top) + 46px) + 110px); }
+  .touch-controls { bottom: 8px; }
+  .joystick-base { width: 96px; height: 96px; }
+  .combat-actions {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: 8px;
+    width: min(300px, calc(100vw - 130px));
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+    gap: 4px;
+  }
+  .combat-actions button { min-height: 40px; padding: 2px; font-size: 7px; }
+}
+
+@media (max-width: 420px) {
+  .topbar { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .brand { gap: 6px; font-size: 9px; letter-spacing: .08em; }
+  .brand-mark { width: 27px; height: 27px; font-size: 18px; }
+  .live-indicator { display: none; }
+  .audio-toggle,
+  .pause-button { padding: 7px 8px; font-size: 7px; letter-spacing: .04em; }
 }

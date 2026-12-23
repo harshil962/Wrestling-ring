@@ -1,8 +1,28 @@
 import * as THREE from 'three';
 import './style.css';
-import { getSaveItem, setSaveItem, getPlaygamaBridge } from './save-store.js';
+import { flushSaveStore, getSaveItem, setSaveItem, getPlaygamaBridge } from './save-store.js';
+import {
+  isMuted,
+  playSound,
+  setGameAudioEnabled,
+  setMuted,
+  setPlatformAudioEnabled
+} from './audio.js';
 
 const playgamaBridge = getPlaygamaBridge();
+const audioToggle = document.querySelector('#audio-toggle');
+
+function updateAudioToggle() {
+  if (!audioToggle) return;
+  const muted = isMuted();
+  audioToggle.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+  audioToggle.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute sound');
+  audioToggle.setAttribute('aria-pressed', String(muted));
+}
+
+updateAudioToggle();
+setPlatformAudioEnabled(playgamaBridge?.platform?.isAudioEnabled ?? true);
+setGameAudioEnabled(!document.hidden);
 
 const canvas = document.querySelector('#game-canvas');
 const loading = document.querySelector('#loading');
@@ -625,6 +645,7 @@ function startMatch() {
     resetMatchState();
   }
   matchStarted = true;
+  playSound('ui-confirm');
   playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Playgama gameplay-start message failed:', error);
   });
@@ -637,18 +658,19 @@ function startMatch() {
 
 if (startButton) startButton.addEventListener('click', startMatch);
 
-function setPaused(paused) {
-  if (!matchStarted || (resultShown && paused)) return;
+function setPaused(paused, notifyPlatform = true) {
+  if (!matchStarted || resultShown) return;
   const nextPaused = Boolean(paused);
   if (nextPaused === isPaused) return;
   isPaused = nextPaused;
+  setGameAudioEnabled(!isPaused);
   if (pauseOverlay) pauseOverlay.hidden = !isPaused;
-  // Playgama Bridge forwards these lifecycle messages to CrazyGames as well.
-  // This keeps host gameplay tracking in sync with the actual match state.
-  const lifecycleMessage = isPaused ? 'level_paused' : 'level_resumed';
-  playgamaBridge?.platform.sendMessage(lifecycleMessage).catch((error) => {
-    console.warn(`Platform ${lifecycleMessage} message failed:`, error);
-  });
+  if (notifyPlatform) {
+    const lifecycleMessage = isPaused ? 'level_paused' : 'level_resumed';
+    playgamaBridge?.platform.sendMessage(lifecycleMessage).catch((error) => {
+      console.warn(`Platform ${lifecycleMessage} message failed:`, error);
+    });
+  }
   if (pauseButton) {
     pauseButton.textContent = isPaused ? 'RESUME' : 'PAUSE';
     pauseButton.setAttribute('aria-label', isPaused ? 'Resume match' : 'Pause match');
@@ -664,20 +686,20 @@ function setPaused(paused) {
 }
 
 playgamaBridge?.platform.on(playgamaBridge.EVENT_NAME.PAUSE_STATE_CHANGED, (paused) => {
-  if (matchStarted) setPaused(Boolean(paused));
+  if (matchStarted) setPaused(Boolean(paused), false);
 });
 
-// This build currently has no audio tracks. Track the host preference so audio
-// can never start against the platform's mute setting if audio is added later.
 if (playgamaBridge?.platform) {
   document.documentElement.dataset.platformAudioEnabled = String(playgamaBridge.platform.isAudioEnabled);
   playgamaBridge.platform.on(playgamaBridge.EVENT_NAME.AUDIO_STATE_CHANGED, (enabled) => {
     document.documentElement.dataset.platformAudioEnabled = String(Boolean(enabled));
+    setPlatformAudioEnabled(Boolean(enabled));
   });
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && matchStarted && !resultShown) setPaused(true);
+  setGameAudioEnabled(!document.hidden && !isPaused);
+  if (document.hidden && matchStarted && !resultShown) setPaused(true, false);
 });
 
 const TOURNAMENT_FIRST_ROUND_PAIRS = [
@@ -997,12 +1019,20 @@ function recordTournamentOutcome(playerWon) {
 }
 function startNextTournamentRound() {
   if (!tournamentState || tournamentState.completed || !prepareTournamentMatch()) return;
+  saveTournamentState();
+  flushSaveStore().catch((error) => {
+    console.error('Tournament progress could not be saved:', error);
+  });
   if (resultOverlay) resultOverlay.hidden = true;
   if (startOverlay) startOverlay.hidden = true;
   if (pauseButton) pauseButton.disabled = false;
   if (tournamentNextButton) tournamentNextButton.hidden = true;
   if (resultRematchButton) resultRematchButton.hidden = false;
   matchStarted = true;
+  playSound('ui-confirm');
+  playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
+    console.warn('Platform level-started message failed:', error);
+  });
   announceCombat(`${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} — ${selectedOpponent.name}`);
 }
 
@@ -1051,6 +1081,7 @@ function updateOpponentSelectionUI() {
 function chooseOpponent(opponentId) {
   const opponent=OPPONENTS.find((item)=>item.id===opponentId);
   if(!opponent||careerProgress.level<opponent.unlockLevel||matchStarted) return;
+  playSound('ui-select');
   configureTitanOpponent(opponent);
   try { setSaveItem('wrestlingArenaOpponent',opponent.id); }
   catch(error) { console.warn('Opponent selection could not be saved:',error); }
@@ -1074,6 +1105,7 @@ function updateArenaSelectionUI() {
 function chooseArena(arenaId) {
   const arena=ARENAS.find((item)=>item.id===arenaId);
   if(!arena||careerProgress.wins<arena.unlockWins||matchStarted) return;
+  playSound('ui-select');
   try { setSaveItem('wrestlingArenaStage',arena.id); }
   catch(error) { console.warn('Arena selection could not be saved:',error); }
   applyArenaTheme(arena);
@@ -1250,6 +1282,7 @@ function triggerPlayerAction(action) {
     if (specialDistance <= 3.15) {
       if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 32);
+      playSound('kick-heavy');
       applyHitReaction(titan, thunder, 0.82);
       if (titanHealth > 0) knockTitanDown();
       const blastDirection = new THREE.Vector3(titan.position.x - thunder.position.x, 0, titan.position.z - thunder.position.z).normalize();
@@ -1276,6 +1309,7 @@ function triggerPlayerAction(action) {
     if (grabDistance <= 2.65) {
       if (titanDefendedAttack()) return;
       titanHealth = Math.max(0, titanHealth - 18);
+      playSound('throw-heavy');
       applyHitReaction(titan, thunder, 0.62);
       if (titanHealth > 0 && titanHealth <= 35) knockTitanDown();
       addPower(22);
@@ -1303,6 +1337,9 @@ function triggerPlayerAction(action) {
     if (titanDefendedAttack()) return;
     const damage = action === 'punch' ? 9 : 14;
     titanHealth = Math.max(0, titanHealth - damage);
+    playSound(action === 'punch'
+      ? (Math.random() < 0.5 ? 'punch-1' : 'punch-2')
+      : 'kick-heavy');
     applyHitReaction(titan, thunder, action === 'kick' ? 0.48 : 0.32);
     if (titanHealth > 0 && titanHealth <= 20) knockTitanDown();
     addPower(action === 'punch' ? 12 : 18);
@@ -1324,6 +1361,7 @@ function finishMatch(message) {
   if (pauseOverlay) pauseOverlay.hidden = true;
   if (resultTitle) resultTitle.textContent = message;
   const playerWon = message.includes('BLUE THUNDER WINS');
+  playSound(playerWon ? 'match-win' : 'match-loss');
   const tournamentOutcome = selectedGameMode === 'tournament' ? recordTournamentOutcome(playerWon) : null;
   const winsBeforeMatch = careerProgress.wins;
   const careerReward = awardCareerXP(playerWon);
@@ -1382,10 +1420,21 @@ function finishMatch(message) {
   playgamaBridge?.platform.sendMessage(resultMessage).catch((error) => {
     console.warn(`Platform ${resultMessage} message failed:`, error);
   });
+  const savePromise = flushSaveStore();
+  savePromise.catch((error) => {
+    console.error('Match progress could not be saved:', error);
+  });
   if (playgamaBridge?.advertisement?.isInterstitialSupported) {
-    playgamaBridge.advertisement.showInterstitial().catch((error) => {
-      console.warn('Playgama interstitial request failed:', error);
-    });
+    const showInterstitial = () => {
+      setGameAudioEnabled(false);
+      return Promise.resolve()
+        .then(() => playgamaBridge.advertisement.showInterstitial())
+        .catch((error) => {
+          console.warn('Platform interstitial request failed:', error);
+        })
+        .finally(() => setGameAudioEnabled(!document.hidden && !isPaused));
+    };
+    savePromise.then(showInterstitial, showInterstitial);
   }
   keysDown.clear();
   playerBlocking = false;
@@ -1417,6 +1466,7 @@ function resolveAiAttack() {
     announceCombat("YOU EVADED TITAN'S ATTACK");
   } else {
     thunderHealth = Math.max(0, thunderHealth - damage);
+    playSound('hit-impact');
     applyHitReaction(thunder, titan, aiAttackType === 'kick' ? 0.48 : 0.32);
     if (thunderHealth > 0 && thunderHealth <= 25) knockThunderDown();
     thunder.userData.hitFlash = 0.18;
@@ -1436,15 +1486,27 @@ updateCareerUI();
 updateGameModeUI();
 gameModeButtons.forEach((button) => button.addEventListener('click', () => {
   selectedGameMode = button.dataset.gameMode === 'tournament' ? 'tournament' : 'quick';
+  playSound('ui-select');
   updateGameModeUI();
 }));
 document.querySelectorAll('[data-opponent]').forEach((button) => button.addEventListener('click', () => chooseOpponent(button.dataset.opponent)));
 document.querySelectorAll('[data-arena]').forEach((button) => button.addEventListener('click', () => chooseArena(button.dataset.arena)));
+if (audioToggle) {
+  audioToggle.addEventListener('click', () => {
+    setMuted(!isMuted());
+    updateAudioToggle();
+    if (!isMuted()) playSound('ui-click');
+  });
+}
 
 for (const button of combatButtons) {
   const action = button.dataset.combatAction;
   if (action === 'block') {
-    button.addEventListener('pointerdown', (event) => { event.preventDefault(); triggerPlayerAction('block'); });
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      triggerPlayerAction('block');
+    });
     const releaseBlock = () => { playerBlocking = false; if (playerAction === 'block') playerAction = ''; };
     button.addEventListener('pointerup', releaseBlock);
     button.addEventListener('pointercancel', releaseBlock);
@@ -1705,6 +1767,9 @@ function resize() {
 // Apply the correct camera framing on the first frame as well as after rotation.
 resize();
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+playgamaBridge?.device.on(playgamaBridge.EVENT_NAME.ORIENTATION_STATE_CHANGED, resize);
+playgamaBridge?.device.on(playgamaBridge.EVENT_NAME.SCREEN_SIZE_CHANGED, resize);
 
 loading?.classList.add('hidden');
 window.setTimeout(() => loading?.remove(), 500);

@@ -9,14 +9,11 @@
   },
   "advertisement": {
     "interstitial": {
-      "preloadOnStart": true
-    },
-    "rewarded": {
-      "preloadOnStart": true
+      "preloadOnStart": "level_completed"
     },
     "useBuiltInErrorPopup": true
   },
   "payments": [],
   "leaderboards": [],
-  "sendAnalyticsEvents": true
+  "sendAnalyticsEvents": false
 }
