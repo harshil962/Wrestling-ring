@@ -70,7 +70,7 @@ try {
     throw 'ZIP must contain index.html at its root, not inside a dist folder.'
   }
   foreach ($name in $names) {
-    if ($name.Contains('\\') -or $name.EndsWith('.map')) { throw "Invalid ZIP entry: $name" }
+    if ($name.Contains('\') -or $name.EndsWith('.map')) { throw "Invalid ZIP entry: $name" }
   }
   foreach ($asset in $requiredAudio) {
     if ($names -notcontains $asset) { throw "ZIP is missing required asset: $asset" }
