@@ -16,6 +16,7 @@ async function bootGame() {
     let platformBridge = await initializeCrazyGames();
     if (platformBridge) {
       document.documentElement.dataset.platform = 'crazygames';
+      platformBridge.loadingStart();
       platformBridge.gameplayStop();
     } else {
       await playgamaBridge.initialize();
@@ -47,6 +48,7 @@ async function bootGame() {
     document.documentElement.lang = language || 'en';
 
     await import('./main.js');
+    if (platformBridge.isCrazyGames) platformBridge.loadingStop();
     if (!platformBridge.isCrazyGames) {
       await playgamaBridge.platform.sendMessage('in_game_loading_stopped');
       playgamaBridge.setGameLoadingProgress(100);
