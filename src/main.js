@@ -560,6 +560,10 @@ const opponentSelectPanel = document.querySelector('.opponent-select');
 const tournamentSetup = document.querySelector('#tournament-setup');
 const tournamentBracket = document.querySelector('#tournament-bracket');
 const tournamentSetupStatus = document.querySelector('#tournament-setup-status');
+const tournamentChampionCard = document.querySelector('#tournament-champion-card');
+const tournamentChampionName = document.querySelector('#tournament-champion-name');
+const tournamentResultTrophy = document.querySelector('#tournament-result-trophy');
+const tournamentResultChampion = document.querySelector('#tournament-result-champion');
 let isPaused = false;
 let matchStarted = false;
 let selectedGameMode = tournamentState && !tournamentState.completed ? 'tournament' : 'quick';
@@ -679,7 +683,14 @@ function updateTournamentUI() {
       tournamentSetupStatus.textContent = champion
         ? `${champion.name} won the last tournament. Start a new event to compete for the championship.`
         : 'The last tournament is complete. Start a new event to compete for the championship.';
-    } else if (tournamentState) {
+      if (tournamentChampionCard && tournamentChampionName) {
+        tournamentChampionName.textContent = champion ? champion.name : 'UNKNOWN CHAMPION';
+        tournamentChampionCard.hidden = !champion;
+      }
+    } else {
+      if (tournamentChampionCard) tournamentChampionCard.hidden = true;
+    }
+    if (tournamentState && !tournamentState.completed) {
       const match = tournamentState.rounds[tournamentState.roundIndex][0];
       const opponent = getTournamentEntrant(match.entries[1]);
       tournamentSetupStatus.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} RESUME · Your next opponent is ${opponent ? opponent.name : 'TBD'}.`;
@@ -1148,6 +1159,7 @@ function finishMatch(message) {
     ? 'Blue Thunder claims the victory. The arena is yours!'
     : `${selectedOpponent.name} takes this match. Step back into the ring and keep training.`;
   let tournamentStatus = '';
+  if (tournamentResultTrophy) tournamentResultTrophy.hidden = true;
   if (tournamentOutcome && tournamentState) {
     if (!tournamentState.completed) {
       const nextOpponent = getTournamentEntrant(tournamentState.rounds[tournamentState.roundIndex][0].entries[1]);
@@ -1160,6 +1172,11 @@ function finishMatch(message) {
       }
     } else {
       const champion = getTournamentEntrant(tournamentState.championId);
+      if (champion && tournamentResultTrophy && tournamentResultChampion) {
+        tournamentResultChampion.textContent = champion.name;
+        tournamentResultTrophy.classList.toggle('is-player-champion', playerWon);
+        tournamentResultTrophy.hidden = false;
+      }
       tournamentStatus = playerWon
         ? 'BLUE THUNDER HAS WON THE 8-WRESTLER CHAMPIONSHIP!'
         : `ELIMINATED IN ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex]} · CHAMPION: ${champion ? champion.name : 'UNKNOWN'}`;
