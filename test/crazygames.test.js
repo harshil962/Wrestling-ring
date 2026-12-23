@@ -44,7 +44,7 @@ test('CrazyGames adapter stores strings and JSON values through the Data Module'
   assert.equal(values.has('career'), false);
 });
 
-test('CrazyGames adapter forwards gameplay and loading lifecycle calls', () => {
+test('CrazyGames adapter rate-limits sustained gameplay lifecycle transitions', async () => {
   globalThis.window = { dispatchEvent() {} };
   const { sdk, calls } = createSdk();
   const adapter = createCrazyGamesAdapter(sdk);
@@ -54,7 +54,21 @@ test('CrazyGames adapter forwards gameplay and loading lifecycle calls', () => {
   adapter.gameplayStop();
   adapter.loadingStop();
 
+  assert.deepEqual(calls, { starts: 1, stops: 0, loadingStarts: 1, loadingStops: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 1010));
   assert.deepEqual(calls, { starts: 1, stops: 1, loadingStarts: 1, loadingStops: 1 });
+});
+
+test('CrazyGames adapter coalesces a rapid pause and resume without duplicate SDK events', () => {
+  globalThis.window = { dispatchEvent() {} };
+  const { sdk, calls } = createSdk();
+  const adapter = createCrazyGamesAdapter(sdk);
+
+  adapter.gameplayStart();
+  adapter.gameplayStop();
+  adapter.gameplayStart();
+
+  assert.deepEqual(calls, { starts: 1, stops: 0, loadingStarts: 0, loadingStops: 0 });
 });
 
 test('CrazyGames mute settings take priority and notify the audio system', () => {
