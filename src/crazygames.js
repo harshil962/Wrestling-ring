@@ -18,7 +18,7 @@ function loadSdkScript() {
   });
 }
 
-function createCrazyGamesAdapter(sdk) {
+export function createCrazyGamesAdapter(sdk) {
   const data = sdk.data;
   const game = sdk.game;
   const platform = {
@@ -36,7 +36,7 @@ function createCrazyGamesAdapter(sdk) {
     async set(keys, values) {
       keys.forEach((key, index) => {
         if (values[index] == null) data.removeItem(key);
-        else data.setItem(key, String(values[index]));
+        else data.setItem(key, typeof values[index] === 'string' ? values[index] : JSON.stringify(values[index]));
       });
     },
     async flush() {}
