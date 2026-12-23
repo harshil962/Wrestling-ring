@@ -776,9 +776,15 @@ function renderTournamentHistory() {
     meta.textContent = new Date(entry.completedAt).toLocaleDateString() + ' · ' +
       (entry.playerWon ? 'BLUE THUNDER CHAMPION' : 'TOURNAMENT WINNER');
     details.append(champion, meta);
-    const trophy = document.createElement('span');
-    trophy.className = 'tournament-history-trophy';
-    trophy.textContent = '🏆';
+    const trophy = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    trophy.setAttribute('class', 'tournament-history-trophy');
+    trophy.setAttribute('viewBox', '0 0 48 48');
+    trophy.setAttribute('role', 'img');
+    trophy.setAttribute('aria-label', 'Championship trophy');
+    const trophyShape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    trophyShape.setAttribute('d', 'M14 5h20v8h8v5c0 7-5 12-12 13a12 12 0 0 1-4 5v5h9v5H13v-5h9v-5a12 12 0 0 1-4-5C11 30 6 25 6 18v-5h8V5Zm-3 13c0 4 2 7 6 8a18 18 0 0 1-1-6v-2h-5Zm26 0v2c0 2-.3 4-1 6 4-1 6-4 6-8h-5ZM18 9v11a8 8 0 0 0 16 0V9H18Z');
+    trophyShape.setAttribute('fill', 'currentColor');
+    trophy.append(trophyShape);
     row.append(place, details, trophy);
     tournamentHistoryList.appendChild(row);
   });
