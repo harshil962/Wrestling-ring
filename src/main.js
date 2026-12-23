@@ -12,17 +12,24 @@ import {
 const playgamaBridge = getPlaygamaBridge();
 const audioToggle = document.querySelector('#audio-toggle');
 
+let platformAudioEnabled = playgamaBridge?.platform?.isAudioEnabled ?? true;
 function updateAudioToggle() {
   if (!audioToggle) return;
-  const muted = isMuted();
+  const muted = isMuted() || !platformAudioEnabled;
+  audioToggle.disabled = Boolean(playgamaBridge?.isCrazyGames && !platformAudioEnabled);
   audioToggle.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
   audioToggle.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute sound');
   audioToggle.setAttribute('aria-pressed', String(muted));
 }
 
 updateAudioToggle();
-setPlatformAudioEnabled(playgamaBridge?.platform?.isAudioEnabled ?? true);
+setPlatformAudioEnabled(platformAudioEnabled);
 setGameAudioEnabled(!document.hidden);
+window.addEventListener('crazygames:settings', (event) => {
+  platformAudioEnabled = !Boolean(event.detail?.muteAudio);
+  setPlatformAudioEnabled(platformAudioEnabled);
+  updateAudioToggle();
+});
 
 const canvas = document.querySelector('#game-canvas');
 const loading = document.querySelector('#loading');
@@ -645,6 +652,7 @@ function startMatch() {
     resetMatchState();
   }
   matchStarted = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStart();
   playSound('ui-confirm');
   playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Playgama gameplay-start message failed:', error);
@@ -663,6 +671,10 @@ function setPaused(paused, notifyPlatform = true) {
   const nextPaused = Boolean(paused);
   if (nextPaused === isPaused) return;
   isPaused = nextPaused;
+  if (playgamaBridge?.isCrazyGames) {
+    if (isPaused) playgamaBridge.gameplayStop();
+    else playgamaBridge.gameplayStart();
+  }
   setGameAudioEnabled(!isPaused);
   if (pauseOverlay) pauseOverlay.hidden = !isPaused;
   if (notifyPlatform) {
@@ -1029,6 +1041,7 @@ function startNextTournamentRound() {
   if (tournamentNextButton) tournamentNextButton.hidden = true;
   if (resultRematchButton) resultRematchButton.hidden = false;
   matchStarted = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStart();
   playSound('ui-confirm');
   playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Platform level-started message failed:', error);
@@ -1354,6 +1367,7 @@ function triggerPlayerAction(action) {
 function finishMatch(message) {
   if (resultShown) return;
   resultShown = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStop();
   pinAttempt = null;
   aiPinAttempt = 0;
   if (pinOverlay) pinOverlay.hidden = true;
@@ -1375,7 +1389,7 @@ function finishMatch(message) {
     if (!tournamentState.completed) {
       const nextOpponent = getTournamentEntrant(tournamentState.rounds[tournamentState.roundIndex][0].entries[1]);
       resultTitle.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex]} WON!`;
-      tournamentStatus = `ADVANCED TO ${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex + 1]} · NEXT OPPONENT: ${nextOpponent ? nextOpponent.name : 'TBD'}`;
+      tournamentStatus = `ADVANCED TO ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex + 1]} · NEXT OPPONENT: ${nextOpponent ? nextOpponent.name : 'TBD'}`;
       outcomeText = `Blue Thunder advances in the championship tournament. Your next opponent is ${nextOpponent ? nextOpponent.name : 'to be determined'}.`;
       if (tournamentNextButton) {
         tournamentNextButton.textContent = `NEXT: ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex + 1]}`;
