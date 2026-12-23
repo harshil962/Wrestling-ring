@@ -449,6 +449,8 @@ let pinEscapeProgress = 0;
 
 const CAREER_STORAGE_KEY = 'wrestlingArenaCareer';
 const TOURNAMENT_STORAGE_KEY = 'wrestlingArenaTournament';
+const TOURNAMENT_HISTORY_STORAGE_KEY = 'wrestlingArenaTournamentHistory';
+const TOURNAMENT_HISTORY_LIMIT = 20;
 const TOURNAMENT_VERSION = 1;
 function isValidTournamentState(state) {
   const entrantIds = new Set(TOURNAMENT_ENTRANTS.map((entrant) => entrant.id));
@@ -499,6 +501,46 @@ function saveTournamentState() {
     console.warn('Tournament progress could not be saved:', error);
   }
 }
+function loadTournamentHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TOURNAMENT_HISTORY_STORAGE_KEY) || '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((entry) =>
+      entry && typeof entry.id === 'string' &&
+      TOURNAMENT_ENTRANTS.some((entrant) => entrant.id === entry.championId) &&
+      Number.isFinite(entry.completedAt) &&
+      Array.isArray(entry.rounds)
+    ).slice(0, TOURNAMENT_HISTORY_LIMIT);
+  } catch (error) {
+    console.warn('Tournament history could not be loaded:', error);
+    return [];
+  }
+}
+function saveTournamentHistory() {
+  try {
+    localStorage.setItem(TOURNAMENT_HISTORY_STORAGE_KEY, JSON.stringify(tournamentHistory));
+  } catch (error) {
+    console.warn('Tournament history could not be saved:', error);
+  }
+}
+const tournamentHistory = loadTournamentHistory();
+function archiveTournamentState(state) {
+  if (!state || !state.completed || !state.championId) return;
+  const id = state.tournamentId || 'legacy-' + state.championId + '-' + JSON.stringify(state.rounds);
+  if (tournamentHistory.some((entry) => entry.id === id)) return;
+  tournamentHistory.unshift({
+    id,
+    championId: state.championId,
+    completedAt: Number.isFinite(state.completedAt) ? state.completedAt : Date.now(),
+    playerWon: state.championId === TOURNAMENT_PLAYER_ID,
+    rounds: state.rounds.map((round) => round.map((match) => ({
+      entries: match.entries.slice(),
+      winnerId: match.winnerId
+    })))
+  });
+  tournamentHistory.splice(TOURNAMENT_HISTORY_LIMIT);
+  saveTournamentHistory();
+}
 function loadCareerProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(CAREER_STORAGE_KEY) || 'null');
@@ -522,6 +564,7 @@ function loadCareerProgress() {
 }
 const careerProgress = loadCareerProgress();
 let tournamentState = loadTournamentState();
+if (tournamentState && tournamentState.completed) archiveTournamentState(tournamentState);
 
 const thunderHealthBar = document.querySelector('#thunder-health');
 const titanHealthBar = document.querySelector('#titan-health');
@@ -562,6 +605,7 @@ const tournamentBracket = document.querySelector('#tournament-bracket');
 const tournamentSetupStatus = document.querySelector('#tournament-setup-status');
 const tournamentChampionCard = document.querySelector('#tournament-champion-card');
 const tournamentChampionName = document.querySelector('#tournament-champion-name');
+const tournamentHistoryList = document.querySelector('#tournament-history-list');
 const tournamentResultTrophy = document.querySelector('#tournament-result-trophy');
 const tournamentResultChampion = document.querySelector('#tournament-result-champion');
 let isPaused = false;
@@ -635,6 +679,8 @@ function createTournamentState() {
   semifinals[1].winnerId = simulateTournamentWinner(...semifinals[1].entries);
   return {
     version: TOURNAMENT_VERSION,
+    tournamentId: 'tournament-' + Date.now(),
+    startedAt: Date.now(),
     roundIndex: 0,
     completed: false,
     championId: null,
@@ -674,9 +720,43 @@ function renderTournamentBracket() {
     tournamentBracket.appendChild(round);
   });
 }
+function renderTournamentHistory() {
+  if (!tournamentHistoryList) return;
+  while (tournamentHistoryList.firstChild) tournamentHistoryList.removeChild(tournamentHistoryList.firstChild);
+  if (tournamentHistory.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'tournament-history-empty';
+    empty.textContent = 'No completed tournaments yet. Your championship results will be saved here.';
+    tournamentHistoryList.appendChild(empty);
+    return;
+  }
+  tournamentHistory.slice(0, 5).forEach((entry, index) => {
+    const row = document.createElement('article');
+    row.className = 'tournament-history-entry';
+    const place = document.createElement('span');
+    place.className = 'tournament-history-place';
+    place.textContent = String(index + 1).padStart(2, '0');
+    const details = document.createElement('div');
+    details.className = 'tournament-history-details';
+    const champion = document.createElement('strong');
+    const entrant = getTournamentEntrant(entry.championId);
+    champion.textContent = entrant ? entrant.name : 'UNKNOWN CHAMPION';
+    const meta = document.createElement('small');
+    meta.textContent = new Date(entry.completedAt).toLocaleDateString() + ' · ' +
+      (entry.playerWon ? 'BLUE THUNDER CHAMPION' : 'TOURNAMENT WINNER');
+    details.append(champion, meta);
+    const trophy = document.createElement('span');
+    trophy.className = 'tournament-history-trophy';
+    trophy.textContent = '🏆';
+    row.append(place, details, trophy);
+    tournamentHistoryList.appendChild(row);
+  });
+}
 function updateTournamentUI() {
   if (!tournamentSetup) return;
+  if (tournamentState && tournamentState.completed) archiveTournamentState(tournamentState);
   renderTournamentBracket();
+  renderTournamentHistory();
   if (tournamentSetupStatus) {
     if (tournamentState && tournamentState.completed) {
       const champion = getTournamentEntrant(tournamentState.championId);
@@ -818,7 +898,9 @@ function recordTournamentOutcome(playerWon) {
     }
     tournamentState.completed = true;
   }
+  if (tournamentState.completed) tournamentState.completedAt = Date.now();
   saveTournamentState();
+  if (tournamentState.completed) archiveTournamentState(tournamentState);
   updateTournamentUI();
   return { roundIndex, playerWon, championId: tournamentState.championId };
 }
