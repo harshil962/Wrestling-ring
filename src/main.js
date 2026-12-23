@@ -752,11 +752,64 @@ function renderTournamentHistory() {
     tournamentHistoryList.appendChild(row);
   });
 }
+function getTournamentStatistics() {
+  const championCounts = new Map();
+  let playerTitles = 0;
+  let playerRunnerUps = 0;
+
+  tournamentHistory.forEach((entry) => {
+    championCounts.set(entry.championId, (championCounts.get(entry.championId) || 0) + 1);
+    if (entry.championId === TOURNAMENT_PLAYER_ID) playerTitles += 1;
+
+    const finalMatch = entry.rounds?.[2]?.[0];
+    if (finalMatch && Array.isArray(finalMatch.entries)
+      && finalMatch.entries.includes(TOURNAMENT_PLAYER_ID)
+      && finalMatch.winnerId && finalMatch.winnerId !== TOURNAMENT_PLAYER_ID) {
+      playerRunnerUps += 1;
+    }
+  });
+
+  let leadingChampionId = null;
+  let leadingChampionCount = 0;
+  championCounts.forEach((count, championId) => {
+    // History is newest-first, so ties keep the most recently seen champion.
+    if (count > leadingChampionCount) {
+      leadingChampionId = championId;
+      leadingChampionCount = count;
+    }
+  });
+
+  const eventsTracked = tournamentHistory.length;
+  const leadingChampion = getTournamentEntrant(leadingChampionId);
+  return {
+    eventsTracked,
+    playerTitles,
+    playerRunnerUps,
+    titleRate: eventsTracked ? Math.round((playerTitles / eventsTracked) * 100) : 0,
+    leadingChampion: leadingChampion ? leadingChampion.name : '—',
+    leadingChampionCount
+  };
+}
+function renderTournamentStatistics() {
+  const stats = getTournamentStatistics();
+  const values = {
+    events: stats.eventsTracked,
+    titles: stats.playerTitles,
+    runnerUps: stats.playerRunnerUps,
+    rate: stats.eventsTracked ? stats.titleRate + '%' : '—',
+    leader: stats.leadingChampion === '—' ? '—' : stats.leadingChampion + ' · ' + stats.leadingChampionCount
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const element = document.querySelector('[data-tournament-stat="' + key + '"]');
+    if (element) element.textContent = value;
+  });
+}
 function updateTournamentUI() {
   if (!tournamentSetup) return;
   if (tournamentState && tournamentState.completed) archiveTournamentState(tournamentState);
   renderTournamentBracket();
   renderTournamentHistory();
+  renderTournamentStatistics();
   const latestChampion = tournamentHistory.length
     ? getTournamentEntrant(tournamentHistory[0].championId)
     : null;
