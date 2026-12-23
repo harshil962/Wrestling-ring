@@ -28,7 +28,8 @@ async function bootGame() {
       await playgamaBridge.platform.sendMessage('in_game_loading_started');
     }
 
-    const deviceType = platformBridge.device?.type || playgamaBridge.device?.type;
+    const deviceType = platformBridge.device?.type
+      || (platformBridge.isCrazyGames ? undefined : playgamaBridge.device?.type);
     document.documentElement.dataset.deviceType = deviceType || 'unknown';
     const hasDeviceType = ['mobile', 'tablet', 'desktop', 'tv'].includes(deviceType);
     const isTouchDevice = deviceType === 'mobile' || deviceType === 'tablet'
@@ -43,7 +44,8 @@ async function bootGame() {
       document.documentElement.dataset.platformAudioEnabled = String(playgamaBridge.platform.isAudioEnabled);
     }
 
-    const language = platformBridge.platform?.language || playgamaBridge.platform.language;
+    const language = platformBridge.platform?.language
+      || (platformBridge.isCrazyGames ? undefined : playgamaBridge.platform.language);
     document.documentElement.lang = language || 'en';
 
     await import('./main.js');
