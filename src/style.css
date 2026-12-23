@@ -675,9 +675,11 @@ h1 span { color: #ff4054; }
   animation: trophy-arrive .55s ease-out both;
 }
 .tournament-trophy-icon {
-  flex: 0 0 auto;
-  font-size: 32px;
-  line-height: 1;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: block;
+  color: #f1cd70;
   filter: drop-shadow(0 4px 8px rgba(240, 190, 75, .28));
 }
 .tournament-trophy-kicker,
@@ -774,7 +776,7 @@ h1 span { color: #ff4054; }
   font-weight: 800;
   letter-spacing: .08em;
 }
-.tournament-history-trophy { font-size: 17px; }
+.tournament-history-trophy { flex: 0 0 20px; width: 20px; height: 20px; color: #f1cd70; }
 .tournament-history-empty {
   margin: 0;
   color: #91a2bc;
