@@ -41,6 +41,36 @@ export function createCrazyGamesAdapter(sdk) {
     },
     async flush() {}
   };
+  // The SDK rate-limits gameplay lifecycle events. Coalesce rapid pause/resume
+  // changes and keep at least one second between reported state transitions.
+  let gameplayActive = false;
+  let desiredGameplayActive = false;
+  let gameplayEventTimer = null;
+  let lastGameplayEventAt = 0;
+  const applyGameplayState = () => {
+    gameplayEventTimer = null;
+    if (desiredGameplayActive === gameplayActive) return;
+    const nextState = desiredGameplayActive;
+    try {
+      if (nextState) game.gameplayStart();
+      else game.gameplayStop();
+      gameplayActive = nextState;
+      lastGameplayEventAt = Date.now();
+    } catch (error) {
+      console.warn(`CrazyGames gameplay${nextState ? 'Start' : 'Stop'} failed:`, error);
+    }
+  };
+  const setGameplayActive = (active) => {
+    desiredGameplayActive = Boolean(active);
+    if (gameplayEventTimer !== null) {
+      clearTimeout(gameplayEventTimer);
+      gameplayEventTimer = null;
+    }
+    if (desiredGameplayActive === gameplayActive) return;
+    const delay = Math.max(0, lastGameplayEventAt + 1000 - Date.now());
+    if (delay === 0) applyGameplayState();
+    else gameplayEventTimer = setTimeout(applyGameplayState, delay);
+  };
   const notifyAudio = (settings) => {
     window.dispatchEvent(new CustomEvent('crazygames:settings', {
       detail: { muteAudio: Boolean(settings?.muteAudio) }
@@ -65,10 +95,10 @@ export function createCrazyGamesAdapter(sdk) {
     device: { on: () => undefined },
     isCrazyGames: true,
     gameplayStart() {
-      try { game.gameplayStart(); } catch (error) { console.warn('CrazyGames gameplayStart failed:', error); }
+      setGameplayActive(true);
     },
     gameplayStop() {
-      try { game.gameplayStop(); } catch (error) { console.warn('CrazyGames gameplayStop failed:', error); }
+      setGameplayActive(false);
     },
     loadingStart() {
       try { game.loadingStart(); } catch (error) { console.warn('CrazyGames loadingStart failed:', error); }
