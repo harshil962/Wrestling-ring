@@ -54,11 +54,11 @@ npm run build
 npm run preview
 ```
 
-The Vite build uses relative asset paths for static HTML5 hosting. Put the generated `dist/` contents at the ZIP root so `index.html` is at the root.
+The Vite build uses relative asset paths for static HTML5 hosting. The Playgama Bridge Vite plugin loads the recommended stable SDK from its CDN and includes a local fallback in the build. Put the generated `dist/` contents at the ZIP root so `index.html` and `playgama-bridge-config.json` are at the root.
 
 ## Platform targets
 
-This project targets **Playgama** and **CrazyGames**. Before submission, integrate and test each platform's current SDK/bridge lifecycle, audio mute/pause behavior, save support where applicable, device support, archive limits, and QA process. Keep platform adapters separate from the shared game engine.
+This project targets **Playgama** and **CrazyGames** through Playgama Bridge. Before submission, test each platform's current SDK lifecycle, audio mute/pause behavior, save support where applicable, device support, archive limits, and QA process. Keep platform adapters separate from the shared game engine.
 
 Do not add external advertising. Use only platform-approved monetization integrations if/when the game is eligible.
 

@@ -4,7 +4,7 @@ import bridgePlugin from '@playgama/bridge/vite';
 export default defineConfig({
   base: './',
   plugins: [
-    bridgePlugin({ mode: 'local' })
+    bridgePlugin()
   ],
   build: {
     outDir: 'dist',
