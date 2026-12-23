@@ -56,7 +56,13 @@ export function createCrazyGamesAdapter(sdk) {
     platform,
     storage,
     sdk,
-    EVENT_NAME: { PAUSE_STATE_CHANGED: 'pause-state-changed', AUDIO_STATE_CHANGED: 'audio-state-changed' },
+    EVENT_NAME: {
+      PAUSE_STATE_CHANGED: 'pause-state-changed',
+      AUDIO_STATE_CHANGED: 'audio-state-changed',
+      ORIENTATION_STATE_CHANGED: 'orientation-state-changed',
+      SCREEN_SIZE_CHANGED: 'screen-size-changed'
+    },
+    device: { on: () => undefined },
     isCrazyGames: true,
     gameplayStart() {
       try { game.gameplayStart(); } catch (error) { console.warn('CrazyGames gameplayStart failed:', error); }
