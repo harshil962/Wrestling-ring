@@ -6,7 +6,7 @@
   },
   "advertisement": {
     "interstitial": {
-      "preloadOnStart": true
+      "preloadOnStart": "level_completed"
     },
     "rewarded": {
       "preloadOnStart": true
