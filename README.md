@@ -65,9 +65,9 @@ The script packages `dist/` contents directly at the ZIP root, writes forward-sl
 
 ## Platform targets
 
-This project targets **Playgama** and **CrazyGames** through Playgama Bridge. Bridge initialization, progress storage, loading/lifecycle messages, pause state, audio state, and interstitial ads are handled before or during gameplay as appropriate. No separate CrazyGames SDK is bundled; Bridge's CrazyGames adapter handles its supported platform calls, avoiding duplicate SDK initialization.
+This project targets **Playgama** and **CrazyGames** with platform-specific adapters. The CrazyGames adapter initializes the official HTML5 SDK v3 before gameplay, uses the CrazyGames Data Module for career/tournament progress, respects the platform mute setting, and reports loading plus gameplay start/stop events. When the CrazyGames SDK reports a disabled environment, startup falls back to Playgama Bridge. CrazyGames builds do not request Playgama interstitial ads.
 
-Combat, interface, and short result-jingle audio uses Kenney CC0 assets documented in [public/audio/CREDITS.txt](public/audio/CREDITS.txt). Playback is lazy and pooled, the mute preference is stored separately as `wrestlingArenaMuted`, and user mute remains independent from Playgama's audio setting. No background music is included.
+Combat, interface, and short result-jingle audio uses Kenney CC0 assets documented in [public/audio/CREDITS.txt](public/audio/CREDITS.txt). Playback is lazy and pooled, the mute preference is stored separately as `wrestlingArenaMuted`, and user mute remains independent from platform audio settings. No background music is included.
 
 ## Original content
 
@@ -75,4 +75,4 @@ All characters, names, visuals, sounds, and branding should remain original. Do 
 
 ## Development workflow
 
-Run `npm test`, syntax-check the JavaScript entry points with `node --check`, and use `npm run package` for a release build. Test the final archive with each platform's preview/QA tools before submission; local preview cannot validate a live platform account or ad inventory.
+Run `npm test`, syntax-check the JavaScript entry points with `node --check`, and use `npm run package` for Playgama or `npm run package:crazygames` for a CrazyGames ZIP. Test the final archive with each platform's preview/QA tools before submission; local preview cannot validate a live platform account or ad inventory.
