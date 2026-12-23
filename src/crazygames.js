@@ -79,7 +79,18 @@ export function createCrazyGamesAdapter(sdk) {
   };
 }
 
+function shouldAttemptCrazyGames() {
+  const requestedPlatform = new URLSearchParams(window.location.search).get('platform');
+  if (requestedPlatform === 'playgama') return false;
+  if (requestedPlatform === 'crazygames') return true;
+  const hostname = window.location.hostname.toLowerCase();
+  const isLocal = ['localhost', '127.0.0.1', '::1'].includes(hostname);
+  const isCrazyGamesHost = hostname === 'crazygames.com' || hostname.endsWith('.crazygames.com');
+  return isLocal || isCrazyGamesHost;
+}
+
 export async function initializeCrazyGames() {
+  if (!shouldAttemptCrazyGames()) return null;
   try {
     await loadSdkScript();
     const sdk = window.CrazyGames?.SDK;
