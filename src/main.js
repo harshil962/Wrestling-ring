@@ -12,17 +12,24 @@ import {
 const playgamaBridge = getPlaygamaBridge();
 const audioToggle = document.querySelector('#audio-toggle');
 
+let platformAudioEnabled = playgamaBridge?.platform?.isAudioEnabled ?? true;
 function updateAudioToggle() {
   if (!audioToggle) return;
-  const muted = isMuted();
+  const muted = isMuted() || !platformAudioEnabled;
+  audioToggle.disabled = Boolean(playgamaBridge?.isCrazyGames && !platformAudioEnabled);
   audioToggle.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
   audioToggle.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute sound');
   audioToggle.setAttribute('aria-pressed', String(muted));
 }
 
 updateAudioToggle();
-setPlatformAudioEnabled(playgamaBridge?.platform?.isAudioEnabled ?? true);
+setPlatformAudioEnabled(platformAudioEnabled);
 setGameAudioEnabled(!document.hidden);
+window.addEventListener('crazygames:settings', (event) => {
+  platformAudioEnabled = !Boolean(event.detail?.muteAudio);
+  setPlatformAudioEnabled(platformAudioEnabled);
+  updateAudioToggle();
+});
 
 const canvas = document.querySelector('#game-canvas');
 const loading = document.querySelector('#loading');
