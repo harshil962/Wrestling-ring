@@ -645,6 +645,7 @@ function startMatch() {
     resetMatchState();
   }
   matchStarted = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStart();
   playSound('ui-confirm');
   playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Playgama gameplay-start message failed:', error);
@@ -663,6 +664,10 @@ function setPaused(paused, notifyPlatform = true) {
   const nextPaused = Boolean(paused);
   if (nextPaused === isPaused) return;
   isPaused = nextPaused;
+  if (playgamaBridge?.isCrazyGames) {
+    if (isPaused) playgamaBridge.gameplayStop();
+    else playgamaBridge.gameplayStart();
+  }
   setGameAudioEnabled(!isPaused);
   if (pauseOverlay) pauseOverlay.hidden = !isPaused;
   if (notifyPlatform) {
@@ -1029,6 +1034,7 @@ function startNextTournamentRound() {
   if (tournamentNextButton) tournamentNextButton.hidden = true;
   if (resultRematchButton) resultRematchButton.hidden = false;
   matchStarted = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStart();
   playSound('ui-confirm');
   playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Platform level-started message failed:', error);
@@ -1354,6 +1360,7 @@ function triggerPlayerAction(action) {
 function finishMatch(message) {
   if (resultShown) return;
   resultShown = true;
+  if (playgamaBridge?.isCrazyGames) playgamaBridge.gameplayStop();
   pinAttempt = null;
   aiPinAttempt = 0;
   if (pinOverlay) pinOverlay.hidden = true;
