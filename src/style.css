@@ -783,3 +783,73 @@ h1 span { color: #ff4054; }
   font-size: 9px;
   line-height: 1.5;
 }
+
+
+/* Tournament statistics dashboard */
+.tournament-statistics {
+  margin-top: 12px;
+  padding: 11px;
+  border: 1px solid rgba(230, 187, 97, .24);
+  border-radius: 8px;
+  background: rgba(91, 65, 25, .12);
+  text-align: left;
+}
+.tournament-statistics-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f1d28b;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .13em;
+}
+.tournament-statistics-heading small {
+  color: #9eabc0;
+  font-size: 6px;
+  letter-spacing: .08em;
+}
+.tournament-statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+.tournament-statistics-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  text-align: center;
+}
+.tournament-statistics-grid strong {
+  overflow-wrap: anywhere;
+  color: #fff;
+  font: 900 clamp(15px, 3vw, 21px) 'Barlow Condensed', Impact, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tournament-statistics-grid span {
+  color: #9eabc0;
+  font-size: clamp(5px, .9vw, 7px);
+  font-weight: 800;
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+.tournament-statistics-leader {
+  margin: 10px 0 0;
+  color: #9eabc0;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.tournament-statistics-leader b {
+  display: block;
+  margin-top: 4px;
+  color: #f1d28b;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .tournament-statistics { padding: 9px; }
+  .tournament-statistics-grid { gap: 4px; }
+  .tournament-statistics-grid span { font-size: 5px; }
+}
