@@ -41,9 +41,9 @@ if ($html -notmatch 'src="/?assets/[^"]+\.js"|src="[^"]+\.js"') {
 
 $entries = @()
 foreach ($file in $files) {
-  $relative = $file.FullName.Substring($distPath.Length).TrimStart([char[]]@('\\', '/'))
-  $name = $relative.Replace('\\', '/')
-  if ($name.Contains('\\') -or $name.EndsWith('.map')) { throw "Invalid archive entry: $name" }
+  $relative = $file.FullName.Substring($distPath.Length).TrimStart([char[]]@('\', '/'))
+  $name = $relative.Replace('\', '/')
+  if ($name.Contains('\') -or $name.EndsWith('.map')) { throw "Invalid archive entry: $name" }
   $entries += [pscustomobject]@{ File = $file; Name = $name }
 }
 
@@ -55,9 +55,9 @@ try {
     foreach ($item in $entries) {
       $entry = $zip.CreateEntry($item.Name, [System.IO.Compression.CompressionLevel]::Optimal)
       $entry.LastWriteTime = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
-      $input = [System.IO.File]::OpenRead($item.File.FullName)
+      $sourceStream = [System.IO.File]::OpenRead($item.File.FullName)
       $output = $entry.Open()
-      try { $input.CopyTo($output) } finally { $output.Dispose(); $input.Dispose() }
+      try { $sourceStream.CopyTo($output) } finally { $output.Dispose(); $sourceStream.Dispose() }
     }
   } finally { $zip.Dispose() }
 } finally { if (-not $stream.SafeFileHandle.IsClosed) { $stream.Dispose() } }
