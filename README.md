@@ -8,8 +8,8 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 - Two original wrestlers: Blue Thunder (player) and Red Titan (AI opponent)
 - Quick Match mode plus an eight-wrestler, single-elimination Championship Tournament
 - Seven original tournament rivals; CPU-only bracket bouts are simulated while you play Blue Thunder's quarterfinal, semifinal, and final
-- Tournament bracket and round progress saved through Playgama Bridge so an unfinished tournament can be resumed after a refresh
-- Existing localStorage progress is imported into Bridge storage when the corresponding Bridge key is empty
+- Tournament bracket and round progress saved through the active platform's persistent storage so an unfinished tournament can be resumed after a refresh
+- Existing localStorage progress is migrated when the active platform's corresponding save key is empty
 - Career XP and match records are awarded after each played tournament bout
 - Desktop movement with WASD or arrow keys and keyboard-only hints
 - Mobile/tablet movement with a virtual joystick and touch-only hints
