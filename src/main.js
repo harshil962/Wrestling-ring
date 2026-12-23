@@ -1389,7 +1389,7 @@ function finishMatch(message) {
     if (!tournamentState.completed) {
       const nextOpponent = getTournamentEntrant(tournamentState.rounds[tournamentState.roundIndex][0].entries[1]);
       resultTitle.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex]} WON!`;
-      tournamentStatus = `ADVANCED TO ${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex + 1]} · NEXT OPPONENT: ${nextOpponent ? nextOpponent.name : 'TBD'}`;
+      tournamentStatus = `ADVANCED TO ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex + 1]} · NEXT OPPONENT: ${nextOpponent ? nextOpponent.name : 'TBD'}`;
       outcomeText = `Blue Thunder advances in the championship tournament. Your next opponent is ${nextOpponent ? nextOpponent.name : 'to be determined'}.`;
       if (tournamentNextButton) {
         tournamentNextButton.textContent = `NEXT: ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex + 1]}`;
