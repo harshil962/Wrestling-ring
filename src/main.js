@@ -757,24 +757,25 @@ function updateTournamentUI() {
   if (tournamentState && tournamentState.completed) archiveTournamentState(tournamentState);
   renderTournamentBracket();
   renderTournamentHistory();
+  const latestChampion = tournamentHistory.length
+    ? getTournamentEntrant(tournamentHistory[0].championId)
+    : null;
+  if (tournamentChampionCard && tournamentChampionName) {
+    tournamentChampionName.textContent = latestChampion ? latestChampion.name : 'NO CHAMPION YET';
+    tournamentChampionCard.hidden = !latestChampion;
+  }
   if (tournamentSetupStatus) {
     if (tournamentState && tournamentState.completed) {
       const champion = getTournamentEntrant(tournamentState.championId);
       tournamentSetupStatus.textContent = champion
         ? champion.name + ' won the last tournament. Start a new event to compete for the championship.'
         : 'The last tournament is complete. Start a new event to compete for the championship.';
-      if (tournamentChampionCard && tournamentChampionName) {
-        tournamentChampionName.textContent = champion ? champion.name : 'UNKNOWN CHAMPION';
-        tournamentChampionCard.hidden = !champion;
-      }
     } else if (tournamentState) {
-      if (tournamentChampionCard) tournamentChampionCard.hidden = true;
       const match = tournamentState.rounds[tournamentState.roundIndex][0];
       const opponent = getTournamentEntrant(match.entries[1]);
       tournamentSetupStatus.textContent = TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]
         + ' RESUME · Your next opponent is ' + (opponent ? opponent.name : 'TBD') + '.';
     } else {
-      if (tournamentChampionCard) tournamentChampionCard.hidden = true;
       tournamentSetupStatus.textContent = 'Win the quarterfinal, semifinal, and championship final to claim the title. CPU matches are simulated.';
     }
   }
