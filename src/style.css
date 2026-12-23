@@ -566,3 +566,96 @@ h1 span { color: #ff4054; }
 
 /* Career arena selection */
 .arena-select{margin:0 0 16px;padding:12px;border:1px solid rgba(235,185,88,.24);border-radius:10px;background:rgba(91,65,25,.12);text-align:left}.arena-current{margin:0 0 9px;color:#aebbd0;font-size:8px;font-weight:800;letter-spacing:.08em}.arena-current b{color:#f1ca70}.arena-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.arena-card{min-width:0;min-height:46px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:7px;color:#fff;background:rgba(255,255,255,.04);text-align:left;cursor:pointer}.arena-card strong{overflow-wrap:anywhere;font-size:8px;letter-spacing:.04em}.arena-card span{color:#f1ca70;font-size:7px;font-weight:900;letter-spacing:.06em}.arena-card.is-selected{border-color:#e6bb61;background:rgba(180,132,42,.18);box-shadow:inset 0 0 0 1px rgba(230,187,97,.18)}.arena-card.is-locked{opacity:.46;cursor:not-allowed}.arena-card:disabled{pointer-events:none}@media(max-width:420px){.arena-select{padding:10px}.arena-card{min-height:42px;padding:7px}.arena-card strong{font-size:7px}}
+
+.game-mode-select {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 7px;
+  margin: 0 0 12px;
+}
+.game-mode-select button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 7px;
+  color: #b9c4d8;
+  background: rgba(255,255,255,.045);
+  font: 800 8px Inter,system-ui,sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.game-mode-select button.is-selected {
+  border-color: #69b8ff;
+  color: #fff;
+  background: rgba(37,119,204,.24);
+  box-shadow: inset 0 0 0 1px rgba(85,170,255,.2);
+}
+.tournament-panel {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid rgba(230,187,97,.3);
+  border-radius: 10px;
+  background: rgba(91,65,25,.14);
+  text-align: left;
+}
+.tournament-panel[hidden] { display: none; }
+.tournament-panel > p {
+  margin: 0 0 10px;
+  color: #aebbd0;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.tournament-bracket {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(100px, 1fr));
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+}
+.tournament-round {
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 7px;
+  background: rgba(4,8,17,.42);
+}
+.tournament-round h3 {
+  margin: 0 0 6px;
+  color: #e7c56e;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.tournament-match {
+  margin-top: 5px;
+  padding: 6px;
+  border-radius: 5px;
+  color: #9eacc5;
+  background: rgba(255,255,255,.035);
+  font-size: 7px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.tournament-match.is-player-match { outline: 1px solid rgba(105,184,255,.6); color: #fff; }
+.tournament-match .match-winner { color: #78e2b1; font-weight: 900; }
+.tournament-result-status {
+  margin: 0 0 14px;
+  padding: 10px;
+  border: 1px solid rgba(230,187,97,.28);
+  border-radius: 8px;
+  color: #f0d88e;
+  background: rgba(91,65,25,.16);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: .05em;
+}
+.tournament-result-status[hidden] { display: none; }
+.result-panel button[data-tournament-next] { margin-bottom: 9px; background: #98722a; }
+@media(max-width:420px) {
+  .game-mode-select button { font-size: 7px; padding: 7px 5px; }
+  .tournament-panel { padding: 10px; }
+}

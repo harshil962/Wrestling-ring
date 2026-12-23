@@ -6,6 +6,10 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 
 - Responsive 3D wrestling ring, stadium lighting, and procedural crowd
 - Two original wrestlers: Blue Thunder (player) and Red Titan (AI opponent)
+- Quick Match mode plus an eight-wrestler, single-elimination Championship Tournament
+- Seven original tournament rivals; CPU-only bracket bouts are simulated while you play Blue Thunder's quarterfinal, semifinal, and final
+- Tournament bracket and round progress saved in browser storage so an unfinished tournament can be resumed after a refresh
+- Career XP and match records are awarded after each played tournament bout
 - Desktop movement with WASD or arrow keys
 - Mobile/tablet movement with a virtual joystick
 - Punch, kick, grab & throw, block, and dodge combat actions
@@ -21,9 +25,15 @@ An original browser-based 3D arcade wrestling game built with **JavaScript, Thre
 | Kick | K | KICK |
 | Grab & throw | L | GRAB & THROW |
 | Block | Hold I | Hold BLOCK |
+| Dodge | Space | DODGE |
+| Special | U | SPECIAL |
+| Pin | P | PIN |
 
 Attacks and dodges consume stamina. Holding block drains stamina; stamina recovers when you stop blocking. If stamina is empty, rest briefly before attacking again.
-| Dodge | Space | DODGE |
+
+## Championship Tournament
+
+Choose **Championship Tournament** on the start screen to enter the eight-wrestler bracket. Win three matches to become champion. Other bracket matches are simulated, and losing eliminates Blue Thunder. The active round is saved locally and can be resumed from the start screen; restarting a tournament after it ends creates a fresh bracket.
 
 ## Requirements
 

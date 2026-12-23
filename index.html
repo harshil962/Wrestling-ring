@@ -80,7 +80,11 @@
         <div class="start-panel">
           <p class="start-eyebrow">THE ARENA IS READY</p>
           <h2 id="start-title">READY TO <span>FIGHT?</span></h2>
-          <p>Take control of Blue Thunder. Defeat Red Titan and claim the ring.</p>
+          <p>Take control of Blue Thunder. Defeat your rivals and claim the ring.</p>
+          <section class="game-mode-select" aria-label="Choose game mode">
+            <button type="button" class="is-selected" data-game-mode="quick" aria-pressed="true">QUICK MATCH</button>
+            <button type="button" data-game-mode="tournament" aria-pressed="false">CHAMPIONSHIP TOURNAMENT</button>
+          </section>
           <div class="start-controls"><span><b>WASD</b> MOVE</span><span><b>J</b> PUNCH</span><span><b>K</b> KICK</span><span><b>L</b> GRAB</span><span><b>I</b> BLOCK</span><span><b>SPACE</b> DODGE</span><span><b>U</b> SPECIAL</span><span><b>P</b> PIN</span><span><b>TOUCH</b> ON-SCREEN BUTTONS</span></div>
           <section class="opponent-select" aria-label="Choose your opponent">
             <div class="opponent-select-heading"><span>CHOOSE YOUR RIVAL</span><small>UNLOCK MORE AS YOU LEVEL UP</small></div>
@@ -101,6 +105,11 @@
               <button type="button" class="arena-card" data-arena="championship-stadium"><strong>CHAMPIONSHIP STADIUM</strong><span data-arena-status>LOCKED · 5 WINS</span></button>
             </div>
           </section>
+          <section id="tournament-setup" class="tournament-panel" aria-label="Championship tournament bracket" hidden>
+            <div class="opponent-select-heading"><span>8-WRESTLER BRACKET</span><small>SINGLE ELIMINATION · 3 ROUNDS</small></div>
+            <p id="tournament-setup-status">Win the quarterfinal, semifinal, and championship final to claim the title. CPU matches are simulated.</p>
+            <div id="tournament-bracket" class="tournament-bracket"></div>
+          </section>
           <section class="career-profile" aria-label="Career profile">
             <div class="career-profile-heading"><span>YOUR CAREER</span><strong>LEVEL <b data-career-level>1</b></strong></div>
             <div class="career-profile-stats">
@@ -112,7 +121,7 @@
             </div>
             <p>RANK <b data-career-rank>ROOKIE RIVAL</b></p>
           </section>
-          <button type="button" data-start-match>START MATCH</button>
+          <button type="button" data-start-match>START QUICK MATCH</button>
         </div>
       </section>
       <section id="pause-overlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
@@ -130,6 +139,7 @@
           <p class="result-eyebrow">MATCH COMPLETE</p>
           <h2 id="result-title">BLUE THUNDER WINS!</h2>
           <p id="result-description">Blue Thunder claims the victory. The arena is yours!</p>
+          <p id="tournament-result-status" class="tournament-result-status" hidden></p>
           <section class="career-result-stats" aria-label="Updated career record">
             <div><strong data-career-wins>0</strong><span>WINS</span></div>
             <div><strong data-career-losses>0</strong><span>LOSSES</span></div>
@@ -137,7 +147,8 @@
             <div><strong data-career-streak>0</strong><span>WIN STREAK</span></div>
             <div><strong data-career-best-streak>0</strong><span>BEST STREAK</span></div>
           </section>
-          <button type="button" data-restart>REMATCH</button>
+          <button type="button" data-tournament-next hidden>CONTINUE TO NEXT ROUND</button>
+          <button type="button" data-restart data-result-rematch>REMATCH</button>
           <span>Both fighters are ready for another round.</span>
         </div>
       </section>

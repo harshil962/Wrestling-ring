@@ -269,15 +269,24 @@ function createWrestler(primaryColor, secondaryColor, x, z) {
 
   group.position.set(x, 0.66, z);
   group.rotation.y = Math.atan2(-x, -z);
-  group.userData.combatParts = { torso, arms, legs, primaryMaterial: primary };
+  group.userData.combatParts = { torso, arms, legs, primaryMaterial: primary, secondaryMaterial: secondary };
   scene.add(group);
   return group;
 }
 const OPPONENTS = [
-  { id:'red-titan', name:'RED TITAN', title:'ROOKIE RIVAL', unlockLevel:1, primary:0xd9364d, secondary:0x601728, damage:1, speed:1, aggression:1 },
-  { id:'iron-beast', name:'IRON BEAST', title:'POWER FIGHTER', unlockLevel:3, primary:0x28a66a, secondary:0x124d38, damage:1.18, speed:0.96, aggression:0.94 },
-  { id:'shadow-crusher', name:'SHADOW CRUSHER', title:'VETERAN RIVAL', unlockLevel:5, primary:0x8757d8, secondary:0x34205e, damage:1.28, speed:1.16, aggression:1.22 },
-  { id:'the-champion', name:'THE CHAMPION', title:'TITLE HOLDER', unlockLevel:10, primary:0xd5a52e, secondary:0x69430d, damage:1.42, speed:1.12, aggression:1.32 }
+  { id:'red-titan', name:'RED TITAN', title:'ROOKIE RIVAL', unlockLevel:1, primary:0xd9364d, secondary:0x601728, damage:1, speed:1, aggression:1, rating:1 },
+  { id:'iron-beast', name:'IRON BEAST', title:'POWER FIGHTER', unlockLevel:3, primary:0x28a66a, secondary:0x124d38, damage:1.18, speed:0.96, aggression:0.94, rating:1.08 },
+  { id:'shadow-crusher', name:'SHADOW CRUSHER', title:'VETERAN RIVAL', unlockLevel:5, primary:0x8757d8, secondary:0x34205e, damage:1.28, speed:1.16, aggression:1.22, rating:1.18 },
+  { id:'the-champion', name:'THE CHAMPION', title:'TITLE HOLDER', unlockLevel:10, primary:0xd5a52e, secondary:0x69430d, damage:1.42, speed:1.12, aggression:1.32, rating:1.32 }
+];
+const TOURNAMENT_PLAYER_ID = 'blue-thunder';
+const TOURNAMENT_ROUND_NAMES = ['QUARTERFINALS', 'SEMIFINALS', 'CHAMPIONSHIP FINAL'];
+const TOURNAMENT_ENTRANTS = [
+  { id:TOURNAMENT_PLAYER_ID, name:'BLUE THUNDER', title:'PLAYER', primary:0x168bff, secondary:0x092f78, rating:1.05 },
+  ...OPPONENTS,
+  { id:'viper-vale', name:'VIPER VALE', title:'COUNTER STRIKER', primary:0x18a9a0, secondary:0x105259, damage:1.04, speed:1.16, aggression:1.08, rating:1.12 },
+  { id:'nova-knox', name:'NOVA KNOX', title:'HIGH FLYER', primary:0x914add, secondary:0x46236d, damage:1.08, speed:1.22, aggression:1.15, rating:1.16 },
+  { id:'atlas-prime', name:'ATLAS PRIME', title:'POWERHOUSE', primary:0xd78b28, secondary:0x68401c, damage:1.22, speed:0.92, aggression:1.05, rating:1.24 }
 ];
 function readCareerLevelForOpponent() {
   try { const saved=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null'); return Math.max(1,Math.min(20,Math.floor(saved?.level||1))); }
@@ -292,6 +301,18 @@ let selectedOpponent=OPPONENTS.find((opponent)=>opponent.id===selectedOpponentId
 
 const thunder = createWrestler(0x168bff, 0x092f78, -1.35, 0.7);
 let titan = createWrestler(selectedOpponent.primary, selectedOpponent.secondary, 1.35, -0.7);
+function configureTitanOpponent(opponent) {
+  selectedOpponent = opponent;
+  const parts = titan.userData.combatParts;
+  parts.primaryMaterial.color.setHex(opponent.primary);
+  parts.secondaryMaterial.color.setHex(opponent.secondary);
+  titan.position.set(1.35, 0.66, -0.7);
+  titan.rotation.set(0, Math.atan2(thunder.position.x - titan.position.x, thunder.position.z - titan.position.z), 0);
+  titan.userData.hitReactTime = 0;
+  titan.userData.hitFlash = 0;
+  parts.primaryMaterial.emissiveIntensity = 0;
+  updateOpponentSelectionUI();
+}
 
 // Player controls: Thunder is player one; Titan is controlled by a simple approach AI.
 const keysDown = new Set();
@@ -427,6 +448,57 @@ let aiPinDelay = 0;
 let pinEscapeProgress = 0;
 
 const CAREER_STORAGE_KEY = 'wrestlingArenaCareer';
+const TOURNAMENT_STORAGE_KEY = 'wrestlingArenaTournament';
+const TOURNAMENT_VERSION = 1;
+function isValidTournamentState(state) {
+  const entrantIds = new Set(TOURNAMENT_ENTRANTS.map((entrant) => entrant.id));
+  const matchCounts = [4, 2, 1];
+  if (!state || state.version !== TOURNAMENT_VERSION || !Number.isInteger(state.roundIndex)
+    || state.roundIndex < 0 || state.roundIndex > 2 || typeof state.completed !== 'boolean'
+    || !Array.isArray(state.rounds) || state.rounds.length !== matchCounts.length) return false;
+  for (let roundIndex = 0; roundIndex < matchCounts.length; roundIndex++) {
+    const round = state.rounds[roundIndex];
+    if (!Array.isArray(round) || round.length !== matchCounts[roundIndex]) return false;
+    for (const match of round) {
+      if (!match || !Array.isArray(match.entries) || match.entries.length !== 2) return false;
+      if (match.entries.some((id) => id !== null && !entrantIds.has(id))) return false;
+if (match.winnerId !== null &&
+  (!entrantIds.has(match.winnerId) || !match.entries.includes(match.winnerId))) return false;
+
+if (match.entries[0] !== null && match.entries[0] === match.entries[1]) return false;    }
+  }
+if (state.completed) {
+  return state.championId !== null &&
+    entrantIds.has(state.championId) &&
+    state.rounds[2][0].winnerId === state.championId;
+}
+
+if (state.championId !== null) return false;
+
+const activeMatch = state.rounds[state.roundIndex][0];
+return activeMatch.winnerId === null &&
+  activeMatch.entries[0] === TOURNAMENT_PLAYER_ID &&
+  activeMatch.entries[1] !== null;}
+function loadTournamentState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TOURNAMENT_STORAGE_KEY) || 'null');
+    if (saved && !isValidTournamentState(saved)) {
+      console.warn('Saved tournament progress is invalid and was ignored.');
+      return null;
+    }
+    return saved;
+  } catch (error) {
+    console.warn('Tournament progress could not be loaded:', error);
+    return null;
+  }
+}
+function saveTournamentState() {
+  try {
+    localStorage.setItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(tournamentState));
+  } catch (error) {
+    console.warn('Tournament progress could not be saved:', error);
+  }
+}
 function loadCareerProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(CAREER_STORAGE_KEY) || 'null');
@@ -449,6 +521,7 @@ function loadCareerProgress() {
   return { level: 1, xp: 0, wins: 0, losses: 0, totalXp: 0, currentStreak: 0, bestStreak: 0 };
 }
 const careerProgress = loadCareerProgress();
+let tournamentState = loadTournamentState();
 
 const thunderHealthBar = document.querySelector('#thunder-health');
 const titanHealthBar = document.querySelector('#titan-health');
@@ -476,18 +549,36 @@ const pauseOverlay = document.querySelector('#pause-overlay');
 const resultOverlay = document.querySelector('#result-overlay');
 const resultTitle = document.querySelector('#result-title');
 const resultDescription = document.querySelector('#result-description');
+const tournamentResultStatus = document.querySelector('#tournament-result-status');
+const tournamentNextButton = document.querySelector('[data-tournament-next]');
+const resultRematchButton = document.querySelector('[data-result-rematch]');
 const pauseButton = document.querySelector('#pause-button');
 const resumeButton = document.querySelector('[data-resume]');
 const restartButtons = document.querySelectorAll('[data-restart]');
+const gameModeButtons = document.querySelectorAll('[data-game-mode]');
+const opponentSelectPanel = document.querySelector('.opponent-select');
+const tournamentSetup = document.querySelector('#tournament-setup');
+const tournamentBracket = document.querySelector('#tournament-bracket');
+const tournamentSetupStatus = document.querySelector('#tournament-setup-status');
 let isPaused = false;
 let matchStarted = false;
+let selectedGameMode = tournamentState && !tournamentState.completed ? 'tournament' : 'quick';
 
 function startMatch() {
   if (matchStarted || resultShown) return;
+  if (selectedGameMode === 'tournament') {
+    if (!tournamentState || tournamentState.completed) tournamentState = createTournamentState();
+    if (!prepareTournamentMatch()) return;
+    saveTournamentState();
+  } else {
+    resetMatchState();
+  }
   matchStarted = true;
   if (startOverlay) startOverlay.hidden = true;
   if (pauseButton) pauseButton.disabled = false;
-  announceCombat('FIGHT!');
+  announceCombat(selectedGameMode === 'tournament'
+    ? `${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} — ${selectedOpponent.name}`
+    : 'FIGHT!');
 }
 
 if (startButton) startButton.addEventListener('click', startMatch);
@@ -508,6 +599,227 @@ function setPaused(paused) {
     joystick.z = 0;
     if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
   }
+}
+
+const TOURNAMENT_FIRST_ROUND_PAIRS = [
+  [TOURNAMENT_PLAYER_ID, 'red-titan'],
+  ['iron-beast', 'viper-vale'],
+  ['shadow-crusher', 'nova-knox'],
+  ['the-champion', 'atlas-prime']
+];
+function getTournamentEntrant(entrantId) {
+  return TOURNAMENT_ENTRANTS.find((entrant) => entrant.id === entrantId) || null;
+}
+function simulateTournamentWinner(firstId, secondId) {
+  const first = getTournamentEntrant(firstId);
+  const second = getTournamentEntrant(secondId);
+  if (!first || !second) return null;
+  return Math.random() * (first.rating + second.rating) < first.rating ? first.id : second.id;
+}
+function makeTournamentMatch(entries) {
+  return { entries, winnerId: null };
+}
+function createTournamentState() {
+  const quarterfinals = TOURNAMENT_FIRST_ROUND_PAIRS.map((pair) => makeTournamentMatch(pair.slice()));
+  for (let matchIndex = 1; matchIndex < quarterfinals.length; matchIndex++) {
+    quarterfinals[matchIndex].winnerId = simulateTournamentWinner(...quarterfinals[matchIndex].entries);
+  }
+  const semifinals = [
+    makeTournamentMatch([null, quarterfinals[1].winnerId]),
+    makeTournamentMatch([quarterfinals[2].winnerId, quarterfinals[3].winnerId])
+  ];
+  semifinals[1].winnerId = simulateTournamentWinner(...semifinals[1].entries);
+  return {
+    version: TOURNAMENT_VERSION,
+    roundIndex: 0,
+    completed: false,
+    championId: null,
+    rounds: [quarterfinals, semifinals, [makeTournamentMatch([null, semifinals[1].winnerId])]]
+  };
+}
+function renderTournamentBracket() {
+  if (!tournamentBracket) return;
+  while (tournamentBracket.firstChild) tournamentBracket.removeChild(tournamentBracket.firstChild);
+  const rounds = tournamentState ? tournamentState.rounds : [
+    TOURNAMENT_FIRST_ROUND_PAIRS.map((entries) => makeTournamentMatch(entries.slice())),
+    [makeTournamentMatch([null, null]), makeTournamentMatch([null, null])],
+    [makeTournamentMatch([null, null])]
+  ];
+  rounds.forEach((matches, roundIndex) => {
+    const round = document.createElement('section');
+    round.className = 'tournament-round';
+    const heading = document.createElement('h3');
+    heading.textContent = TOURNAMENT_ROUND_NAMES[roundIndex];
+    round.appendChild(heading);
+    matches.forEach((match) => {
+      const item = document.createElement('div');
+      item.className = 'tournament-match';
+      if (match.entries.includes(TOURNAMENT_PLAYER_ID)) item.classList.add('is-player-match');
+      const first = getTournamentEntrant(match.entries[0]);
+      const second = getTournamentEntrant(match.entries[1]);
+      item.textContent = `${first ? first.name : 'TBD'}\nvs\n${second ? second.name : 'TBD'}`;
+      if (match.winnerId) {
+        const winner = document.createElement('strong');
+        winner.className = 'match-winner';
+        winner.textContent = `Winner: ${getTournamentEntrant(match.winnerId).name}`;
+        item.appendChild(document.createElement('br'));
+        item.appendChild(winner);
+      }
+      round.appendChild(item);
+    });
+    tournamentBracket.appendChild(round);
+  });
+}
+function updateTournamentUI() {
+  if (!tournamentSetup) return;
+  renderTournamentBracket();
+  if (tournamentSetupStatus) {
+    if (tournamentState && tournamentState.completed) {
+      const champion = getTournamentEntrant(tournamentState.championId);
+      tournamentSetupStatus.textContent = champion
+        ? `${champion.name} won the last tournament. Start a new event to compete for the championship.`
+        : 'The last tournament is complete. Start a new event to compete for the championship.';
+    } else if (tournamentState) {
+      const match = tournamentState.rounds[tournamentState.roundIndex][0];
+      const opponent = getTournamentEntrant(match.entries[1]);
+      tournamentSetupStatus.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} RESUME · Your next opponent is ${opponent ? opponent.name : 'TBD'}.`;
+    } else {
+      tournamentSetupStatus.textContent = 'Win the quarterfinal, semifinal, and championship final to claim the title. CPU matches are simulated.';
+    }
+  }
+  if (startButton && selectedGameMode === 'tournament') {
+    startButton.textContent = tournamentState && !tournamentState.completed
+      ? 'RESUME TOURNAMENT'
+      : 'START TOURNAMENT';
+  }
+}
+function updateGameModeUI() {
+  const isTournament = selectedGameMode === 'tournament';
+  gameModeButtons.forEach((button) => {
+    const selected = button.dataset.gameMode === selectedGameMode;
+    button.classList.toggle('is-selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  if (opponentSelectPanel) opponentSelectPanel.hidden = isTournament;
+  if (tournamentSetup) tournamentSetup.hidden = !isTournament;
+  if (startButton && !isTournament) startButton.textContent = 'START QUICK MATCH';
+  updateTournamentUI();
+}
+function resetMatchState() {
+  thunder.position.set(-1.35, 0.66, 0.7);
+  titan.position.set(1.35, 0.66, -0.7);
+  thunder.rotation.set(0, Math.atan2(titan.position.x - thunder.position.x, titan.position.z - thunder.position.z), 0);
+  titan.rotation.set(0, Math.atan2(thunder.position.x - titan.position.x, thunder.position.z - titan.position.z), 0);
+  for (const wrestler of [thunder, titan]) {
+    const parts = wrestler.userData.combatParts;
+    parts.arms.forEach((arm) => { arm.rotation.set(0, 0, 0); });
+    parts.legs.forEach((leg) => { leg.rotation.set(0, 0, 0); });
+    wrestler.userData.hitReactTime = 0;
+    wrestler.userData.hitFlash = 0;
+    parts.primaryMaterial.emissiveIntensity = 0;
+  }
+  thunderHealth = playerHealth;
+  titanHealth = playerHealth;
+  thunderStamina = maxStamina;
+  titanStamina = maxStamina;
+  powerMeter = 0;
+  playerBlocking = false;
+  playerDodgeTime = 0;
+  playerActionTime = 0;
+  playerAction = '';
+  playerAttackCooldown = 0;
+  grabCooldown = 0;
+  aiAttackCooldown = 1.15;
+  aiState = 'approach';
+  aiStateTime = 0;
+  aiDecisionTime = 0.18;
+  aiAttackType = '';
+  aiStrafeDirection = 1;
+  titanBlocking = false;
+  titanDodgeTime = 0;
+  titanKnockdown = 0;
+  thunderKnockdown = 0;
+  pinAttempt = null;
+  aiPinAttempt = 0;
+  aiPinDelay = 0;
+  pinEscapeProgress = 0;
+  resultShown = false;
+  isPaused = false;
+  keysDown.clear();
+  joystick.active = false;
+  joystick.pointerId = null;
+  joystick.x = 0;
+  joystick.z = 0;
+  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+  if (pinOverlay) pinOverlay.hidden = true;
+  if (pinEscapeButton) pinEscapeButton.hidden = true;
+  if (pauseOverlay) pauseOverlay.hidden = true;
+  if (resultOverlay) resultOverlay.hidden = true;
+  updateHealthUI();
+  updateStaminaUI();
+  updatePowerUI();
+}
+function prepareTournamentMatch() {
+  if (!tournamentState || tournamentState.completed) return false;
+  const match = tournamentState.rounds[tournamentState.roundIndex][0];
+  if (!match || match.entries[0] !== TOURNAMENT_PLAYER_ID || !match.entries[1]) {
+    announceCombat('TOURNAMENT SAVE INVALID — START A NEW TOURNAMENT');
+    return false;
+  }
+  const opponent = getTournamentEntrant(match.entries[1]);
+  if (!opponent || opponent.id === TOURNAMENT_PLAYER_ID) {
+    announceCombat('TOURNAMENT OPPONENT UNAVAILABLE — START A NEW TOURNAMENT');
+    return false;
+  }
+  configureTitanOpponent(opponent);
+  resetMatchState();
+  return true;
+}
+function recordTournamentOutcome(playerWon) {
+  if (!tournamentState || tournamentState.completed) return null;
+  const roundIndex = tournamentState.roundIndex;
+  const match = tournamentState.rounds[roundIndex][0];
+  if (!match || match.winnerId || match.entries[0] !== TOURNAMENT_PLAYER_ID || !match.entries[1]) return null;
+  const opponentId = match.entries[1];
+  match.winnerId = playerWon ? TOURNAMENT_PLAYER_ID : opponentId;
+  if (playerWon && roundIndex < TOURNAMENT_ROUND_NAMES.length - 1) {
+    tournamentState.roundIndex = roundIndex + 1;
+    tournamentState.rounds[roundIndex + 1][0].entries[0] = TOURNAMENT_PLAYER_ID;
+  } else if (playerWon) {
+    tournamentState.completed = true;
+    tournamentState.championId = TOURNAMENT_PLAYER_ID;
+  } else {
+    if (roundIndex === 0) {
+      const semifinal = tournamentState.rounds[1][0];
+      semifinal.entries[0] = opponentId;
+      semifinal.winnerId = simulateTournamentWinner(...semifinal.entries);
+      const final = tournamentState.rounds[2][0];
+      final.entries[0] = semifinal.winnerId;
+      final.winnerId = simulateTournamentWinner(...final.entries);
+      tournamentState.championId = final.winnerId;
+    } else if (roundIndex === 1) {
+      const final = tournamentState.rounds[2][0];
+      final.entries[0] = opponentId;
+      final.winnerId = simulateTournamentWinner(...final.entries);
+      tournamentState.championId = final.winnerId;
+    } else {
+      tournamentState.championId = opponentId;
+    }
+    tournamentState.completed = true;
+  }
+  saveTournamentState();
+  updateTournamentUI();
+  return { roundIndex, playerWon, championId: tournamentState.championId };
+}
+function startNextTournamentRound() {
+  if (!tournamentState || tournamentState.completed || !prepareTournamentMatch()) return;
+  if (resultOverlay) resultOverlay.hidden = true;
+  if (startOverlay) startOverlay.hidden = true;
+  if (pauseButton) pauseButton.disabled = false;
+  if (tournamentNextButton) tournamentNextButton.hidden = true;
+  if (resultRematchButton) resultRematchButton.hidden = false;
+  matchStarted = true;
+  announceCombat(`${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} — ${selectedOpponent.name}`);
 }
 
 function updateHealthUI() {
@@ -555,11 +867,9 @@ function updateOpponentSelectionUI() {
 function chooseOpponent(opponentId) {
   const opponent=OPPONENTS.find((item)=>item.id===opponentId);
   if(!opponent||careerProgress.level<opponent.unlockLevel||matchStarted) return;
-  selectedOpponent=opponent;
+  configureTitanOpponent(opponent);
   try { localStorage.setItem('wrestlingArenaOpponent',opponent.id); }
   catch(error) { console.warn('Opponent selection could not be saved:',error); }
-  if(titan.parent) titan.parent.remove(titan);
-  titan=createWrestler(opponent.primary,opponent.secondary,1.35,-0.7);
   updateOpponentSelectionUI();
   announceCombat(`${opponent.name} SELECTED`);
 }
@@ -830,12 +1140,44 @@ function finishMatch(message) {
   if (pauseOverlay) pauseOverlay.hidden = true;
   if (resultTitle) resultTitle.textContent = message;
   const playerWon = message.includes('BLUE THUNDER WINS');
+  const tournamentOutcome = selectedGameMode === 'tournament' ? recordTournamentOutcome(playerWon) : null;
   const winsBeforeMatch = careerProgress.wins;
   const careerReward = awardCareerXP(playerWon);
   const newlyUnlockedArena = playerWon ? ARENAS.find((arena) => arena.unlockWins > winsBeforeMatch && arena.unlockWins <= careerProgress.wins) : null;
-  const outcomeText = playerWon
+  let outcomeText = playerWon
     ? 'Blue Thunder claims the victory. The arena is yours!'
     : `${selectedOpponent.name} takes this match. Step back into the ring and keep training.`;
+  let tournamentStatus = '';
+  if (tournamentOutcome && tournamentState) {
+    if (!tournamentState.completed) {
+      const nextOpponent = getTournamentEntrant(tournamentState.rounds[tournamentState.roundIndex][0].entries[1]);
+      resultTitle.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex]} WON!`;
+      tournamentStatus = `ADVANCED TO ${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex + 1]} · NEXT OPPONENT: ${nextOpponent ? nextOpponent.name : 'TBD'}`;
+      outcomeText = `Blue Thunder advances in the championship tournament. Your next opponent is ${nextOpponent ? nextOpponent.name : 'to be determined'}.`;
+      if (tournamentNextButton) {
+        tournamentNextButton.textContent = `NEXT: ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex + 1]}`;
+        tournamentNextButton.hidden = false;
+      }
+    } else {
+      const champion = getTournamentEntrant(tournamentState.championId);
+      tournamentStatus = playerWon
+        ? 'BLUE THUNDER HAS WON THE 8-WRESTLER CHAMPIONSHIP!'
+        : `ELIMINATED IN ${TOURNAMENT_ROUND_NAMES[tournamentOutcome.roundIndex]} · CHAMPION: ${champion ? champion.name : 'UNKNOWN'}`;
+      resultTitle.textContent = playerWon
+        ? 'TOURNAMENT CHAMPION!'
+        : `${champion ? champion.name : 'THE OPPONENT'} WINS THE TOURNAMENT`;
+      outcomeText = playerWon
+        ? 'Blue Thunder conquered all three rounds and is the tournament champion!'
+        : `${selectedOpponent.name} defeated Blue Thunder. ${champion ? champion.name : 'The winner'} claimed the championship.`;
+    }
+    if (tournamentResultStatus) {
+      tournamentResultStatus.textContent = tournamentStatus;
+      tournamentResultStatus.hidden = false;
+    }
+  } else {
+    if (tournamentNextButton) tournamentNextButton.hidden = true;
+    if (tournamentResultStatus) tournamentResultStatus.hidden = true;
+  }
   const levelText = careerReward.levelsGained > 0
     ? ` LEVEL UP! You are now level ${careerProgress.level}.`
     : '';
@@ -845,7 +1187,7 @@ function finishMatch(message) {
   if (resultDescription) resultDescription.textContent =
     `${outcomeText} +${careerReward.reward} XP earned.${streakText}${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
   if (resultOverlay) resultOverlay.hidden = false;
-  announceCombat(message);
+  announceCombat(tournamentOutcome ? tournamentStatus : message);
   keysDown.clear();
   playerBlocking = false;
   if (pauseButton) pauseButton.disabled = true;
@@ -892,6 +1234,11 @@ updateHealthUI();
 updateStaminaUI();
 updatePowerUI();
 updateCareerUI();
+updateGameModeUI();
+gameModeButtons.forEach((button) => button.addEventListener('click', () => {
+  selectedGameMode = button.dataset.gameMode === 'tournament' ? 'tournament' : 'quick';
+  updateGameModeUI();
+}));
 document.querySelectorAll('[data-opponent]').forEach((button) => button.addEventListener('click', () => chooseOpponent(button.dataset.opponent)));
 document.querySelectorAll('[data-arena]').forEach((button) => button.addEventListener('click', () => chooseArena(button.dataset.arena)));
 
@@ -913,6 +1260,7 @@ if (pauseButton) pauseButton.addEventListener('click', () => {
   if (matchStarted && !resultShown) setPaused(!isPaused);
 });
 if (resumeButton) resumeButton.addEventListener('click', () => setPaused(false));
+if (tournamentNextButton) tournamentNextButton.addEventListener('click', startNextTournamentRound);
 restartButtons.forEach((button) => button.addEventListener('click', () => window.location.reload()));
 const clock = new THREE.Clock();
 function animate() {
