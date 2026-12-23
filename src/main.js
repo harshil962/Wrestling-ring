@@ -625,7 +625,7 @@ function startMatch() {
     resetMatchState();
   }
   matchStarted = true;
-  playgamaBridge?.platform.sendMessage('gameplay_started').catch((error) => {
+  playgamaBridge?.platform.sendMessage('level_started').catch((error) => {
     console.warn('Playgama gameplay-start message failed:', error);
   });
   if (startOverlay) startOverlay.hidden = true;
@@ -655,9 +655,18 @@ function setPaused(paused) {
   }
 }
 
-playgamaBridge?.on(playgamaBridge.EVENT_NAME.PAUSE_STATE_CHANGED, (paused) => {
+playgamaBridge?.platform.on(playgamaBridge.EVENT_NAME.PAUSE_STATE_CHANGED, (paused) => {
   if (matchStarted) setPaused(Boolean(paused));
 });
+
+// This build currently has no audio tracks. Track the host preference so audio
+// can never start against the platform's mute setting if audio is added later.
+if (playgamaBridge?.platform) {
+  document.documentElement.dataset.platformAudioEnabled = String(playgamaBridge.platform.isAudioEnabled);
+  playgamaBridge.platform.on(playgamaBridge.EVENT_NAME.AUDIO_STATE_CHANGED, (enabled) => {
+    document.documentElement.dataset.platformAudioEnabled = String(Boolean(enabled));
+  });
+}
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && matchStarted && !resultShown) setPaused(true);
@@ -1358,6 +1367,11 @@ function finishMatch(message) {
   playgamaBridge?.platform.sendMessage('level_completed').catch((error) => {
     console.warn('Playgama level-completed message failed:', error);
   });
+  if (playgamaBridge?.advertisement?.isInterstitialSupported) {
+    playgamaBridge.advertisement.showInterstitial().catch((error) => {
+      console.warn('Playgama interstitial request failed:', error);
+    });
+  }
   keysDown.clear();
   playerBlocking = false;
   if (pauseButton) pauseButton.disabled = true;
