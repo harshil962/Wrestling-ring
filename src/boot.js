@@ -17,7 +17,6 @@ async function bootGame() {
     if (platformBridge) {
       document.documentElement.dataset.platform = 'crazygames';
       platformBridge.loadingStart();
-      platformBridge.gameplayStop();
     } else {
       await playgamaBridge.initialize();
       if (!playgamaBridge.isInitialized) {
