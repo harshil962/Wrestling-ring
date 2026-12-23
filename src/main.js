@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import './style.css';
+import { getSaveItem, setSaveItem, getPlaygamaBridge } from './save-store.js';
+
+const playgamaBridge = getPlaygamaBridge();
 
 const canvas = document.querySelector('#game-canvas');
 const loading = document.querySelector('#loading');
@@ -162,8 +165,8 @@ const ARENAS = [
 ];
 let selectedArenaId='training-hall';
 try {
-  const savedArena=localStorage.getItem('wrestlingArenaStage');
-  const wins=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null')?.wins||0;
+  const savedArena=getSaveItem('wrestlingArenaStage');
+  const wins=JSON.parse(getSaveItem('wrestlingArenaCareer')||'null')?.wins||0;
   if(ARENAS.some((arena)=>arena.id===savedArena&&wins>=arena.unlockWins)) selectedArenaId=savedArena;
 } catch {}
 let selectedArena=ARENAS.find((arena)=>arena.id===selectedArenaId)||ARENAS[0];
@@ -289,12 +292,12 @@ const TOURNAMENT_ENTRANTS = [
   { id:'atlas-prime', name:'ATLAS PRIME', title:'POWERHOUSE', primary:0xd78b28, secondary:0x68401c, damage:1.22, speed:0.92, aggression:1.05, rating:1.24 }
 ];
 function readCareerLevelForOpponent() {
-  try { const saved=JSON.parse(localStorage.getItem('wrestlingArenaCareer')||'null'); return Math.max(1,Math.min(20,Math.floor(saved?.level||1))); }
+  try { const saved=JSON.parse(getSaveItem('wrestlingArenaCareer')||'null'); return Math.max(1,Math.min(20,Math.floor(saved?.level||1))); }
   catch { return 1; }
 }
 let selectedOpponentId='red-titan';
 try {
-  const savedOpponent=localStorage.getItem('wrestlingArenaOpponent');
+  const savedOpponent=getSaveItem('wrestlingArenaOpponent');
   if (OPPONENTS.some((opponent)=>opponent.id===savedOpponent&&readCareerLevelForOpponent()>=opponent.unlockLevel)) selectedOpponentId=savedOpponent;
 } catch {}
 let selectedOpponent=OPPONENTS.find((opponent)=>opponent.id===selectedOpponentId)||OPPONENTS[0];
@@ -483,7 +486,7 @@ return activeMatch.winnerId === null &&
   activeMatch.entries[1] !== null;}
 function loadTournamentState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(TOURNAMENT_STORAGE_KEY) || 'null');
+    const saved = JSON.parse(getSaveItem(TOURNAMENT_STORAGE_KEY) || 'null');
     if (saved && !isValidTournamentState(saved)) {
       console.warn('Saved tournament progress is invalid and was ignored.');
       return null;
@@ -496,14 +499,14 @@ function loadTournamentState() {
 }
 function saveTournamentState() {
   try {
-    localStorage.setItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(tournamentState));
+    setSaveItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(tournamentState));
   } catch (error) {
     console.warn('Tournament progress could not be saved:', error);
   }
 }
 function loadTournamentHistory() {
   try {
-    const saved = JSON.parse(localStorage.getItem(TOURNAMENT_HISTORY_STORAGE_KEY) || '[]');
+    const saved = JSON.parse(getSaveItem(TOURNAMENT_HISTORY_STORAGE_KEY) || '[]');
     if (!Array.isArray(saved)) return [];
     return saved.filter((entry) =>
       entry && typeof entry.id === 'string' &&
@@ -518,7 +521,7 @@ function loadTournamentHistory() {
 }
 function saveTournamentHistory() {
   try {
-    localStorage.setItem(TOURNAMENT_HISTORY_STORAGE_KEY, JSON.stringify(tournamentHistory));
+    setSaveItem(TOURNAMENT_HISTORY_STORAGE_KEY, JSON.stringify(tournamentHistory));
   } catch (error) {
     console.warn('Tournament history could not be saved:', error);
   }
@@ -543,7 +546,7 @@ function archiveTournamentState(state) {
 }
 function loadCareerProgress() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CAREER_STORAGE_KEY) || 'null');
+    const saved = JSON.parse(getSaveItem(CAREER_STORAGE_KEY) || 'null');
     if (saved && Number.isFinite(saved.level) && Number.isFinite(saved.xp)) {
       const wins = Math.max(0, Math.floor(saved.wins || 0));
       const losses = Math.max(0, Math.floor(saved.losses || 0));
@@ -622,6 +625,9 @@ function startMatch() {
     resetMatchState();
   }
   matchStarted = true;
+  playgamaBridge?.platform.sendMessage('gameplay_started').catch((error) => {
+    console.warn('Playgama gameplay-start message failed:', error);
+  });
   if (startOverlay) startOverlay.hidden = true;
   if (pauseButton) pauseButton.disabled = false;
   announceCombat(selectedGameMode === 'tournament'
@@ -648,6 +654,14 @@ function setPaused(paused) {
     if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
   }
 }
+
+playgamaBridge?.on(playgamaBridge.EVENT_NAME.PAUSE_STATE_CHANGED, (paused) => {
+  if (matchStarted) setPaused(Boolean(paused));
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && matchStarted && !resultShown) setPaused(true);
+});
 
 const TOURNAMENT_FIRST_ROUND_PAIRS = [
   [TOURNAMENT_PLAYER_ID, 'red-titan'],
@@ -1015,7 +1029,7 @@ function chooseOpponent(opponentId) {
   const opponent=OPPONENTS.find((item)=>item.id===opponentId);
   if(!opponent||careerProgress.level<opponent.unlockLevel||matchStarted) return;
   configureTitanOpponent(opponent);
-  try { localStorage.setItem('wrestlingArenaOpponent',opponent.id); }
+  try { setSaveItem('wrestlingArenaOpponent',opponent.id); }
   catch(error) { console.warn('Opponent selection could not be saved:',error); }
   updateOpponentSelectionUI();
   announceCombat(`${opponent.name} SELECTED`);
@@ -1037,7 +1051,7 @@ function updateArenaSelectionUI() {
 function chooseArena(arenaId) {
   const arena=ARENAS.find((item)=>item.id===arenaId);
   if(!arena||careerProgress.wins<arena.unlockWins||matchStarted) return;
-  try { localStorage.setItem('wrestlingArenaStage',arena.id); }
+  try { setSaveItem('wrestlingArenaStage',arena.id); }
   catch(error) { console.warn('Arena selection could not be saved:',error); }
   applyArenaTheme(arena);
   updateArenaSelectionUI();
@@ -1086,7 +1100,7 @@ function awardCareerXP(won) {
   }
   if (careerProgress.level >= 20) careerProgress.xp = 0;
   try {
-    localStorage.setItem(CAREER_STORAGE_KEY, JSON.stringify(careerProgress));
+    setSaveItem(CAREER_STORAGE_KEY, JSON.stringify(careerProgress));
   } catch (error) {
     console.warn('Career progress could not be saved:', error);
   }
@@ -1341,6 +1355,9 @@ function finishMatch(message) {
     `${outcomeText} +${careerReward.reward} XP earned.${streakText}${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
   if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(tournamentOutcome ? tournamentStatus : message);
+  playgamaBridge?.platform.sendMessage('level_completed').catch((error) => {
+    console.warn('Playgama level-completed message failed:', error);
+  });
   keysDown.clear();
   playerBlocking = false;
   if (pauseButton) pauseButton.disabled = true;
