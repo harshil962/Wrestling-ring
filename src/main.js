@@ -639,8 +639,16 @@ if (startButton) startButton.addEventListener('click', startMatch);
 
 function setPaused(paused) {
   if (!matchStarted || (resultShown && paused)) return;
-  isPaused = Boolean(paused);
+  const nextPaused = Boolean(paused);
+  if (nextPaused === isPaused) return;
+  isPaused = nextPaused;
   if (pauseOverlay) pauseOverlay.hidden = !isPaused;
+  // Playgama Bridge forwards these lifecycle messages to CrazyGames as well.
+  // This keeps host gameplay tracking in sync with the actual match state.
+  const lifecycleMessage = isPaused ? 'level_paused' : 'level_resumed';
+  playgamaBridge?.platform.sendMessage(lifecycleMessage).catch((error) => {
+    console.warn(`Platform ${lifecycleMessage} message failed:`, error);
+  });
   if (pauseButton) {
     pauseButton.textContent = isPaused ? 'RESUME' : 'PAUSE';
     pauseButton.setAttribute('aria-label', isPaused ? 'Resume match' : 'Pause match');
@@ -1364,8 +1372,9 @@ function finishMatch(message) {
     `${outcomeText} +${careerReward.reward} XP earned.${streakText}${levelText}${newlyUnlockedArena ? ` NEW ARENA UNLOCKED: ${newlyUnlockedArena.name}!` : ''}`;
   if (resultOverlay) resultOverlay.hidden = false;
   announceCombat(tournamentOutcome ? tournamentStatus : message);
-  playgamaBridge?.platform.sendMessage('level_completed').catch((error) => {
-    console.warn('Playgama level-completed message failed:', error);
+  const resultMessage = playerWon ? 'level_completed' : 'level_failed';
+  playgamaBridge?.platform.sendMessage(resultMessage).catch((error) => {
+    console.warn(`Platform ${resultMessage} message failed:`, error);
   });
   if (playgamaBridge?.advertisement?.isInterstitialSupported) {
     playgamaBridge.advertisement.showInterstitial().catch((error) => {
