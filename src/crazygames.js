@@ -31,7 +31,10 @@ function createCrazyGamesAdapter(sdk) {
       return keys.map((key) => data.getItem(key));
     },
     async set(keys, values) {
-      keys.forEach((key, index) => data.setItem(key, values[index] == null ? '' : String(values[index])));
+      keys.forEach((key, index) => {
+        if (values[index] == null) data.removeItem(key);
+        else data.setItem(key, String(values[index]));
+      });
     },
     async flush() {}
   };
@@ -56,6 +59,12 @@ function createCrazyGamesAdapter(sdk) {
     },
     gameplayStop() {
       try { game.gameplayStop(); } catch (error) { console.warn('CrazyGames gameplayStop failed:', error); }
+    },
+    loadingStart() {
+      try { game.loadingStart(); } catch (error) { console.warn('CrazyGames loadingStart failed:', error); }
+    },
+    loadingStop() {
+      try { game.loadingStop(); } catch (error) { console.warn('CrazyGames loadingStop failed:', error); }
     }
   };
 }
