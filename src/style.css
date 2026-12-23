@@ -722,3 +722,64 @@ h1 span { color: #ff4054; }
   .game-mode-select button { font-size: 7px; padding: 7px 5px; }
   .tournament-panel { padding: 10px; }
 }
+
+
+/* Tournament history */
+.tournament-history {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid rgba(133, 157, 190, .2);
+  border-radius: 10px;
+  background: rgba(7, 13, 25, .68);
+  text-align: left;
+}
+.tournament-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  color: #dce7f8;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .13em;
+}
+.tournament-history-heading small {
+  color: #8fa4c2;
+  font-size: 7px;
+  letter-spacing: .1em;
+}
+.tournament-history-list { display: grid; gap: 6px; }
+.tournament-history-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid rgba(139, 163, 197, .13);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .025);
+}
+.tournament-history-place {
+  color: #8195b1;
+  font: 900 12px/1 'Barlow Condensed', Impact, sans-serif;
+}
+.tournament-history-details { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.tournament-history-details strong {
+  overflow-wrap: anywhere;
+  color: #f2f5fb;
+  font: 900 13px/1 'Barlow Condensed', Impact, sans-serif;
+}
+.tournament-history-details small {
+  color: #91a2bc;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.tournament-history-trophy { font-size: 17px; }
+.tournament-history-empty {
+  margin: 0;
+  color: #91a2bc;
+  font-size: 9px;
+  line-height: 1.5;
+}
