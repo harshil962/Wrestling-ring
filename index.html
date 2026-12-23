@@ -108,6 +108,10 @@
           <section id="tournament-setup" class="tournament-panel" aria-label="Championship tournament bracket" hidden>
             <div class="opponent-select-heading"><span>8-WRESTLER BRACKET</span><small>SINGLE ELIMINATION · 3 ROUNDS</small></div>
             <p id="tournament-setup-status">Win the quarterfinal, semifinal, and championship final to claim the title. CPU matches are simulated.</p>
+            <section id="tournament-champion-card" class="tournament-champion-card" aria-live="polite" hidden>
+              <span class="tournament-trophy-icon" aria-hidden="true">🏆</span>
+              <div><span class="tournament-trophy-kicker">LATEST TOURNAMENT CHAMPION</span><strong id="tournament-champion-name">BLUE THUNDER</strong><small>8 WRESTLERS · 3 ROUNDS · 1 CHAMPION</small></div>
+            </section>
             <div id="tournament-bracket" class="tournament-bracket"></div>
           </section>
           <section class="career-profile" aria-label="Career profile">
@@ -139,6 +143,10 @@
           <p class="result-eyebrow">MATCH COMPLETE</p>
           <h2 id="result-title">BLUE THUNDER WINS!</h2>
           <p id="result-description">Blue Thunder claims the victory. The arena is yours!</p>
+          <section id="tournament-result-trophy" class="tournament-result-trophy" aria-live="polite" hidden>
+            <span class="tournament-trophy-icon" aria-hidden="true">🏆</span>
+            <div><span class="tournament-trophy-kicker">CHAMPIONSHIP WINNER</span><strong id="tournament-result-champion">BLUE THUNDER</strong><small>8-WRESTLER CHAMPIONSHIP</small></div>
+          </section>
           <p id="tournament-result-status" class="tournament-result-status" hidden></p>
           <section class="career-result-stats" aria-label="Updated career record">
             <div><strong data-career-wins>0</strong><span>WINS</span></div>
