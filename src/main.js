@@ -681,20 +681,20 @@ function updateTournamentUI() {
     if (tournamentState && tournamentState.completed) {
       const champion = getTournamentEntrant(tournamentState.championId);
       tournamentSetupStatus.textContent = champion
-        ? `${champion.name} won the last tournament. Start a new event to compete for the championship.`
+        ? champion.name + ' won the last tournament. Start a new event to compete for the championship.'
         : 'The last tournament is complete. Start a new event to compete for the championship.';
       if (tournamentChampionCard && tournamentChampionName) {
         tournamentChampionName.textContent = champion ? champion.name : 'UNKNOWN CHAMPION';
         tournamentChampionCard.hidden = !champion;
       }
-    } else {
+    } else if (tournamentState) {
       if (tournamentChampionCard) tournamentChampionCard.hidden = true;
-    }
-    if (tournamentState && !tournamentState.completed) {
       const match = tournamentState.rounds[tournamentState.roundIndex][0];
       const opponent = getTournamentEntrant(match.entries[1]);
-      tournamentSetupStatus.textContent = `${TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]} RESUME · Your next opponent is ${opponent ? opponent.name : 'TBD'}.`;
+      tournamentSetupStatus.textContent = TOURNAMENT_ROUND_NAMES[tournamentState.roundIndex]
+        + ' RESUME · Your next opponent is ' + (opponent ? opponent.name : 'TBD') + '.';
     } else {
+      if (tournamentChampionCard) tournamentChampionCard.hidden = true;
       tournamentSetupStatus.textContent = 'Win the quarterfinal, semifinal, and championship final to claim the title. CPU matches are simulated.';
     }
   }
